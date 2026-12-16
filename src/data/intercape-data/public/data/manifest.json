@@ -1,7 +1,7 @@
 {
   "schema": "manifest/1",
-  "dataVersion": "9508b1bc7aa0",
-  "generatedAt": "2026-12-16T14:57:26Z",
+  "dataVersion": "8376f121dfd1",
+  "generatedAt": "2026-12-16T20:15:18Z",
   "timezone": "Africa/Johannesburg",
   "currency": "ZAR",
   "sources": [
@@ -15,7 +15,7 @@
     },
     {
       "file": "md.md",
-      "tripRows": 41,
+      "tripRows": 60,
       "skippedCards": 3
     },
     {
@@ -91,7 +91,7 @@
     "routes.json": 462470,
     "search-index.json": 97424,
     "stations.json": 7887,
-    "store.bundle.json": 2272886,
+    "store.bundle.json": 2273236,
     "trips/beaufort-west__cape-town.json": 40986,
     "trips/bloemfontein__cape-town.json": 27229,
     "trips/bloemfontein__durban.json": 11767,
@@ -102,7 +102,7 @@
     "trips/butterworth__cape-town.json": 16880,
     "trips/cape-town__bloemfontein.json": 24904,
     "trips/cape-town__clanwilliam.json": 4280,
-    "trips/cape-town__durban.json": 19637,
+    "trips/cape-town__durban.json": 19511,
     "trips/cape-town__george.json": 22969,
     "trips/cape-town__grabouw.json": 6388,
     "trips/cape-town__jeffreys-bay.json": 19247,
@@ -150,8 +150,8 @@
     "trips/east-london__swellendam.json": 12851,
     "trips/east-london__wilderness.json": 6551,
     "trips/johannesburg__bloemfontein.json": 55350,
-    "trips/johannesburg__cape-town.json": 26721,
-    "trips/johannesburg__durban.json": 32170,
+    "trips/johannesburg__cape-town.json": 26936,
+    "trips/johannesburg__durban.json": 32401,
     "trips/johannesburg__east-london.json": 13132,
     "trips/johannesburg__george.json": 4505,
     "trips/johannesburg__kokstad.json": 14129,

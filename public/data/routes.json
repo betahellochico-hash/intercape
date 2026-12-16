@@ -896,22 +896,22 @@
           "currency": "ZAR",
           "sampleCount": 9,
           "medianByClass": {
-            "flexi": 2000,
-            "fullFlexi": 2000,
-            "saver": 1950
+            "flexi": 1650,
+            "fullFlexi": 1700,
+            "saver": 1650
           },
           "rangeByClass": {
             "flexi": {
               "min": 1400,
-              "max": 2250
+              "max": 2000
             },
             "fullFlexi": {
               "min": 1400,
-              "max": 2250
+              "max": 2100
             },
             "saver": {
               "min": 1400,
-              "max": 2250
+              "max": 2000
             }
           }
         }
@@ -960,9 +960,9 @@
           "currency": "ZAR",
           "sampleCount": 28,
           "medianByClass": {
-            "flexi": 2100,
+            "flexi": 2050,
             "fullFlexi": 2100,
-            "saver": 2075
+            "saver": 2050
           },
           "rangeByClass": {
             "flexi": {
@@ -1288,8 +1288,8 @@
           "sampleCount": 6,
           "medianByClass": {
             "flexi": 1800,
-            "fullFlexi": 1900,
-            "saver": 1750
+            "fullFlexi": 1875,
+            "saver": 1700
           },
           "rangeByClass": {
             "flexi": {
@@ -6429,14 +6429,14 @@
           "currency": "ZAR",
           "sampleCount": 6,
           "medianByClass": {
-            "flexi": 1800,
+            "flexi": 1775,
             "fullFlexi": 1825,
-            "saver": 1775
+            "saver": 1725
           },
           "rangeByClass": {
             "flexi": {
               "min": 1650,
-              "max": 1950
+              "max": 1900
             },
             "fullFlexi": {
               "min": 1750,
@@ -6444,7 +6444,7 @@
             },
             "saver": {
               "min": 1550,
-              "max": 1950
+              "max": 1850
             }
           }
         }
@@ -7832,15 +7832,15 @@
           "rangeByClass": {
             "flexi": {
               "min": 800,
-              "max": 1660
+              "max": 1300
             },
             "fullFlexi": {
-              "min": 880,
-              "max": 1750
+              "min": 800,
+              "max": 1400
             },
             "saver": {
               "min": 740,
-              "max": 1600
+              "max": 1200
             }
           }
         },
@@ -8034,15 +8034,15 @@
           "rangeByClass": {
             "flexi": {
               "min": 500,
-              "max": 640
+              "max": 810
             },
             "fullFlexi": {
               "min": 580,
-              "max": 740
+              "max": 890
             },
             "saver": {
               "min": 440,
-              "max": 600
+              "max": 770
             }
           }
         },
@@ -8144,7 +8144,7 @@
           "rangeByClass": {
             "flexi": {
               "min": 600,
-              "max": 600
+              "max": 680
             },
             "fullFlexi": {
               "min": 680,
@@ -8152,7 +8152,7 @@
             },
             "saver": {
               "min": 540,
-              "max": 600
+              "max": 680
             }
           }
         },
@@ -11954,7 +11954,7 @@
           "rangeByClass": {
             "flexi": {
               "min": 620,
-              "max": 840
+              "max": 920
             },
             "fullFlexi": {
               "min": 700,
@@ -11962,7 +11962,7 @@
             },
             "saver": {
               "min": 560,
-              "max": 800
+              "max": 920
             }
           }
         },
@@ -13390,7 +13390,7 @@
           "medianByClass": {
             "flexi": 1070,
             "fullFlexi": 1130,
-            "saver": 970
+            "saver": 995
           },
           "rangeByClass": {
             "flexi": {
@@ -13676,7 +13676,7 @@
           "currency": "ZAR",
           "sampleCount": 24,
           "medianByClass": {
-            "flexi": 1035,
+            "flexi": 1050,
             "fullFlexi": 1130,
             "saver": 950
           },
@@ -14028,7 +14028,7 @@
             },
             "saver": {
               "min": 700,
-              "max": 1260
+              "max": 1240
             }
           }
         },
@@ -14169,15 +14169,15 @@
           "rangeByClass": {
             "flexi": {
               "min": 920,
-              "max": 1700
+              "max": 1600
             },
             "fullFlexi": {
               "min": 1000,
-              "max": 1800
+              "max": 1700
             },
             "saver": {
               "min": 860,
-              "max": 1600
+              "max": 1500
             }
           }
         },
@@ -14334,14 +14334,14 @@
           "currency": "ZAR",
           "sampleCount": 6,
           "medianByClass": {
-            "flexi": 570,
-            "fullFlexi": 660,
-            "saver": 510
+            "flexi": 600,
+            "fullFlexi": 655,
+            "saver": 540
           },
           "rangeByClass": {
             "flexi": {
               "min": 540,
-              "max": 600
+              "max": 630
             },
             "fullFlexi": {
               "min": 620,
@@ -14349,7 +14349,7 @@
             },
             "saver": {
               "min": 480,
-              "max": 540
+              "max": 630
             }
           }
         },
@@ -14444,8 +14444,8 @@
           "currency": "ZAR",
           "sampleCount": 6,
           "medianByClass": {
-            "flexi": 550,
-            "fullFlexi": 630,
+            "flexi": 540,
+            "fullFlexi": 580,
             "saver": 490
           },
           "rangeByClass": {
@@ -14874,11 +14874,11 @@
           "rangeByClass": {
             "flexi": {
               "min": 540,
-              "max": 640
+              "max": 600
             },
             "fullFlexi": {
-              "min": 620,
-              "max": 720
+              "min": 580,
+              "max": 680
             },
             "saver": {
               "min": 480,
@@ -15016,15 +15016,15 @@
           "rangeByClass": {
             "flexi": {
               "min": 400,
-              "max": 500
+              "max": 620
             },
             "fullFlexi": {
               "min": 480,
-              "max": 580
+              "max": 620
             },
             "saver": {
               "min": 340,
-              "max": 440
+              "max": 620
             }
           }
         },

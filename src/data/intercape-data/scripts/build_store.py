@@ -118,7 +118,7 @@ def parse_date(text):
 
 def parse_clock(text):
     """'Wed 13:00pm' -> (13, 0). The sheets use 24h hours with a stray am/pm."""
-    m = re.match(r"^\w{3} (\d{2}):(\d{2})(?:am|pm)$", text)
+    m = re.match(r"^(?:\w{3} )?(\d{2}):(\d{2})(?:am|pm)$", text)
     if not m:
         raise ValueError(f"Unrecognised time: {text!r}")
     return int(m.group(1)), int(m.group(2))
@@ -233,6 +233,27 @@ def load_reference_cards(path):
             "departureLocation": departure_location.group(1).strip() if departure_location else "",
             "arrivalLocation": arrival_location.group(1).strip() if arrival_location else "",
         })
+    # Saver-only corrections transcribed from collapsed "Select From" cards.
+    # These records identify the exact trip without implying unavailable fare
+    # classes. Format is documented in src/data/md.md.
+    for block in re.split(r"(?m)^FARE OVERRIDE\s*$", content)[1:]:
+        fields = {}
+        for key, value in re.findall(r"^\s*(Pair|Departure|Arrival|Route|Full Flexi|Flexi|Saver):\s*(.*?)\s*$", block, re.M):
+            fields[key] = value
+        required = {"Pair", "Departure", "Arrival", "Route"}
+        if not required.issubset(fields) or not any(k in fields for k in ("Full Flexi", "Flexi", "Saver")):
+            continue
+        origin, destination = re.split(r"\s+to\s+", fields["Pair"], maxsplit=1)
+        departure_at = iso_local(*re.match(r"(\d{1,2} [A-Z][a-z]{2} 20\d{2})\s+(\d{2}:\d{2}(?:am|pm))", fields["Departure"]).groups())
+        arrival_at = iso_local(*re.match(r"(\d{1,2} [A-Z][a-z]{2} 20\d{2})\s+(\d{2}:\d{2}(?:am|pm))", fields["Arrival"]).groups())
+        fares = {"fullFlexi": int(fields["Full Flexi"]) if "Full Flexi" in fields else None,
+                 "flexi": int(fields["Flexi"]) if "Flexi" in fields else None,
+                 "saver": int(fields["Saver"]) if "Saver" in fields else None}
+        duration = int((datetime.fromisoformat(arrival_at) - datetime.fromisoformat(departure_at)).total_seconds() // 60)
+        cards.append({"origin": origin.strip(), "destination": destination.strip(),
+                      "routeName": fields["Route"], "departureAt": departure_at,
+                      "arrivalAt": arrival_at, "durationMin": duration, "fares": fares,
+                      "departureLocation": "", "arrivalLocation": ""})
     return cards, [{"file": os.path.basename(path), "tripRows": len(cards), "skippedCards": skipped}]
 
 
@@ -398,28 +419,45 @@ def main():
         route_id = slug(card["routeName"])
         pair_id = f"{origin_id}__{destination_id}"
         matching = [trip for trip in trips_by_pair.get(pair_id, [])
-                    if trip["routeId"] == route_id
+                    if (trip["routeId"] == route_id
+                        or set(trip["routeId"].split("-")) == set(route_id.split("-")))
                     and trip["departureAt"] == card["departureAt"]
                     and trip["arrivalAt"] == card["arrivalAt"]]
         if matching:
-            exact = next((trip for trip in matching if trip.get("fares") == card["fares"]), None)
+            exact = next((trip for trip in matching if all(
+                trip.get("fares", {}).get(key) == value for key, value in card["fares"].items() if value is not None
+            ) and card["fares"] == trip.get("fares")), None)
             if exact:
                 continue
             # Apply a reference fare to a source row at most once. Separate
             # coaches can share the same route and times while selling at
             # different prices, so later reference cards must not overwrite
             # the correction already applied to an earlier coach.
-            target = min((trip for trip in matching if trip.get("fareSource") != "md.md"), key=lambda trip: sum(
-                abs((trip.get("fares") or {}).get(key, 0) - card["fares"][key]) for key in PRICE_COLS
+            is_partial = any(value is None for value in card["fares"].values())
+            target = min((trip for trip in matching if is_partial or trip.get("fareSource") != "md.md"), key=lambda trip: sum(
+                abs((trip.get("fares") or {}).get(key, 0) - value)
+                for key, value in card["fares"].items() if value is not None
             ), default=None)
             if target:
-                target["fares"] = card["fares"]
-                target["lowestFare"] = min(card["fares"].values())
+                supplied = {k: v for k, v in card["fares"].items() if v is not None}
+                # A collapsed Intercape card exposes only its starting fare.
+                # Keep the displayed starting price consistent across fare
+                # choices instead of leaving an older, cheaper class visible.
+                if set(supplied) == {"saver"}:
+                    supplied = {key: supplied["saver"] for key in PRICE_COLS}
+                target["fares"] = {**(target.get("fares") or {}), **supplied}
+                target["lowestFare"] = min(target["fares"].values())
                 target["status"] = "priced"
                 target["asOf"] = card["departureAt"][:10]
                 target["fareSource"] = "md.md"
                 reference_fares_applied += 1
                 continue
+
+        # A partial fare correction must never create a new trip with missing
+        # class prices. If its exact source departure is absent, leave it out
+        # so the build summary exposes the unmatched source card.
+        if any(value is None for value in card["fares"].values()):
+            continue
 
         fares = card["fares"]
         trip_stamp = card["departureAt"].replace("-", "").replace(":", "").replace("T", "")

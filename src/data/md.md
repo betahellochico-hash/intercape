@@ -1358,3 +1358,210 @@ Saver
  
 Duration: 10h 20m
 Bus Features
+
+## Verified fare corrections from Intercape result cards
+
+Collapsed cards show only Ã¢â‚¬Å“Select FromÃ¢â‚¬Â, so only the Saver starting fare is updated for those departures. Full Flexi and Flexi remain as supplied in the source data.
+
+FARE OVERRIDE
+Pair: Johannesburg to Cape Town
+Departure: 18 Dec 2026 07:15am
+Arrival: 19 Dec 2026 09:25am
+Route: Pretoria to Cape Town via Upington
+Full Flexi: 1600
+Flexi: 1500
+Saver: 1400
+
+FARE OVERRIDE
+Pair: Johannesburg to Cape Town
+Departure: 18 Dec 2026 11:30am
+Arrival: 19 Dec 2026 07:20am
+Route: Pretoria to Cape Town via Bloemfontein
+Full Flexi: 980
+Flexi: 880
+Saver: 820
+
+FARE OVERRIDE
+Pair: Johannesburg to Cape Town
+Departure: 18 Dec 2026 11:30am
+Arrival: 19 Dec 2026 07:20am
+Route: Pretoria to Cape Town via Bloemfontein
+Full Flexi: 1400
+Flexi: 1250
+Saver: 1100
+
+FARE OVERRIDE
+Pair: Johannesburg to Cape Town
+Departure: 18 Dec 2026 12:00pm
+Arrival: 19 Dec 2026 08:45am
+Route: Pretoria to Cape Town via Kimberley
+Full Flexi: 1340
+Flexi: 1260
+Saver: 1200
+
+FARE OVERRIDE
+Pair: Johannesburg to Cape Town
+Departure: 18 Dec 2026 13:00pm
+Arrival: 19 Dec 2026 08:50am
+Route: Pretoria to Cape Town via Bloemfontein
+Full Flexi: 1300
+Flexi: 1050
+Saver: 950
+
+FARE OVERRIDE
+Pair: Johannesburg to Cape Town
+Departure: 18 Dec 2026 14:30pm
+Arrival: 19 Dec 2026 09:00am
+Route: Express Pretoria to Cape Town via Bloemfontein
+Saver: 1050
+
+FARE OVERRIDE
+Pair: Johannesburg to Cape Town
+Departure: 18 Dec 2026 15:30pm
+Arrival: 19 Dec 2026 14:00pm
+Route: Pretoria to Cape Town via Calvinia
+Full Flexi: 1250
+Flexi: 1150
+Saver: 1050
+
+FARE OVERRIDE
+Pair: Johannesburg to Cape Town
+Departure: 18 Dec 2026 18:00pm
+Arrival: 19 Dec 2026 13:30pm
+Route: Pretoria to Cape Town via Bloemfontein
+Saver: 1070
+
+FARE OVERRIDE
+Pair: Johannesburg to Cape Town
+Departure: 18 Dec 2026 18:00pm
+Arrival: 19 Dec 2026 13:45pm
+Route: Pretoria to Cape Town via Kimberley
+Saver: 840
+
+FARE OVERRIDE
+Pair: Johannesburg to Cape Town
+Departure: 18 Dec 2026 18:30pm
+Arrival: 19 Dec 2026 14:15pm
+Route: Pretoria to Cape Town via Kimberley
+Full Flexi: 1140
+Flexi: 1060
+Saver: 1000
+
+FARE OVERRIDE
+Pair: Johannesburg to Cape Town
+Departure: 18 Dec 2026 19:00pm
+Arrival: 19 Dec 2026 14:00pm
+Route: Express Pretoria to Cape Town via Bloemfontein
+Saver: 800
+
+FARE OVERRIDE
+Pair: Johannesburg to Cape Town
+Departure: 18 Dec 2026 19:00pm
+Arrival: 19 Dec 2026 14:00pm
+Route: Express Pretoria to Cape Town via Bloemfontein
+Full Flexi: 1400
+Flexi: 1300
+Saver: 1200
+
+FARE OVERRIDE
+Pair: Johannesburg to Cape Town
+Departure: 18 Dec 2026 19:30pm
+Arrival: 19 Dec 2026 14:30pm
+Route: Express Pretoria to Cape Town via Bloemfontein
+Full Flexi: 1400
+Flexi: 1300
+Saver: 1200
+
+FARE OVERRIDE
+Pair: Johannesburg to Durban
+Departure: 18 Dec 2026 07:00am
+Arrival: 18 Dec 2026 14:00pm
+Route: Express Pretoria to Durban
+Full Flexi: 890
+Flexi: 790
+Saver: 730
+
+FARE OVERRIDE
+Pair: Johannesburg to Durban
+Departure: 18 Dec 2026 07:30am
+Arrival: 18 Dec 2026 15:00pm
+Route: Express Pretoria to Durban
+Full Flexi: 890
+Flexi: 810
+Saver: 770
+
+FARE OVERRIDE
+Pair: Johannesburg to Durban
+Departure: 18 Dec 2026 08:00am
+Arrival: 18 Dec 2026 17:00pm
+Route: Pretoria to Margate via Durban
+Full Flexi: 780
+Flexi: 780
+Saver: 780
+
+FARE OVERRIDE
+Pair: Johannesburg to Durban
+Departure: 18 Dec 2026 08:30am
+Arrival: 18 Dec 2026 19:45pm
+Route: Pretoria to Durban via Vereeniging and Bethlehem
+Full Flexi: 620
+Flexi: 620
+Saver: 620
+
+FARE OVERRIDE
+Pair: Johannesburg to Durban
+Departure: 18 Dec 2026 09:00am
+Arrival: 19 Dec 2026 06:10am
+Route: Pretoria to Durban via Kimberley
+Full Flexi: 1240
+Flexi: 1160
+Saver: 1100
+
+FARE OVERRIDE
+Pair: Johannesburg to Durban
+Departure: 18 Dec 2026 09:30am
+Arrival: 18 Dec 2026 17:30pm
+Route: Express Pretoria to Durban via Ladysmith
+Saver: 680
+
+FARE OVERRIDE
+Pair: Johannesburg to Durban
+Departure: 18 Dec 2026 11:00am
+Arrival: 18 Dec 2026 19:00pm
+Route: Pretoria to Durban via Germiston
+Saver: 580
+
+FARE OVERRIDE
+Pair: Johannesburg to Durban
+Departure: 18 Dec 2026 12:30pm
+Arrival: 18 Dec 2026 20:00pm
+Route: Express Pretoria to Durban
+Saver: 600
+
+FARE OVERRIDE
+Pair: Johannesburg to Durban
+Departure: 18 Dec 2026 19:30pm
+Arrival: 19 Dec 2026 06:30am
+Route: Pretoria to Durban via Ermelo
+Saver: 630
+
+FARE OVERRIDE
+Pair: Johannesburg to Durban
+Departure: 18 Dec 2026 20:00pm
+Arrival: 19 Dec 2026 05:15am
+Route: Pretoria to Durban via Vereeniging
+Saver: 580
+
+FARE OVERRIDE
+Pair: Johannesburg to Durban
+Departure: 18 Dec 2026 20:30pm
+Arrival: 19 Dec 2026 04:05am
+Route: Express Pretoria to Durban
+Saver: 580
+
+FARE OVERRIDE
+Pair: Johannesburg to Durban
+Departure: 18 Dec 2026 20:30pm
+Arrival: 19 Dec 2026 04:40am
+Route: Night Pretoria to Margate via Durban
+Saver: 920
