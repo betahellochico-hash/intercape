@@ -408,7 +408,7 @@ function PartnerFooter() {
   )
 }
 
-function SaleItemCard({ item, expanded = false, onBuy }) {
+function SaleItemCard({ item, expanded = false, onBuy, actionLabel = 'View details' }) {
   const [imageIndex, setImageIndex] = useState(0)
   const images = item.images || []
   const changeImage = (direction) => {
@@ -443,8 +443,7 @@ function SaleItemCard({ item, expanded = false, onBuy }) {
         {expanded ? <h2>{item.name}</h2> : <h3>{item.name}</h3>}
         <strong>{item.price}</strong>
         <p>{item.availability}</p>
-        {onBuy ? <button className="sale-buy-button" type="button" onClick={() => onBuy(item)}>Buy or arrange a viewing <ChevronRight size={17} /></button>
-          : <a href={`mailto:coachsales@intercape.co.za?subject=${encodeURIComponent(item.subject)}`}>Contact for more info</a>}
+        <button className="sale-buy-button" type="button" onClick={() => onBuy?.(item)}>{actionLabel} <ChevronRight size={17} /></button>
       </div>
     </article>
   )
@@ -530,7 +529,6 @@ function SaleCheckout({ item, onClose }) {
           <label><input type="radio" name="salePayment" value="deposit" checked={deposit} onChange={() => setDeposit(true)} /><span><strong>50% viewing deposit</strong><small>{money(Math.ceil(productPrice / 2))} now · balance after viewing</small></span></label>
         </fieldset>}
         <label className="sale-compliance-check"><input type="checkbox" name="compliance" required /><span>I understand identity and proof-of-address checks, and any required ownership or sale documents, may be requested before the sale or delivery is completed.</span></label>
-        <p className="sale-checkout-note">Your contact and address details stay in this browser session for this demo and are not stored in cookies or sent to a server.</p>
         <button className="sale-checkout-primary" type="submit" disabled={!isKnownDate}>Continue to payment · {money(amountDue)} <ChevronRight size={18} /></button>
       </form>}
 
@@ -561,7 +559,7 @@ function SaleCheckout({ item, onClose }) {
   </div>
 }
 
-function SaleItemsPreview({ onViewAll }) {
+function SaleItemsPreview({ onViewAll, onViewItem }) {
   return (
     <section className="home-sale">
       <div className="home-sale-heading">
@@ -572,13 +570,13 @@ function SaleItemsPreview({ onViewAll }) {
         <button type="button" onClick={onViewAll}>View all items</button>
       </div>
       <div className="home-sale-grid">
-        {saleItems.map((item) => <SaleItemCard item={item} key={item.name} />)}
+        {saleItems.map((item) => <SaleItemCard item={item} key={item.name} onBuy={onViewItem} />)}
       </div>
     </section>
   )
 }
 
-function Home({ onSearch, onSale, cities }) {
+function Home({ onSearch, onSale, onSaleItem, cities }) {
   const popularRoutes = [
     ['Johannesburg to Cape Town bus', 'johannesburg', 'cape-town'],
     ['Cape Town to Johannesburg bus', 'cape-town', 'johannesburg'],
@@ -626,7 +624,7 @@ function Home({ onSearch, onSale, cities }) {
           </div>
         </div>
       </section>
-      <SaleItemsPreview onViewAll={onSale} />
+      <SaleItemsPreview onViewAll={onSale} onViewItem={onSaleItem} />
     </main>
   )
 }
@@ -780,30 +778,35 @@ function FleetNavigation({ selectedFleet, onSelectFleet }) {
   )
 }
 
-function ForSalePage() {
+function ForSalePage({ initialItem = null }) {
+  const [selectedItem, setSelectedItem] = useState(initialItem)
   const [checkoutItem, setCheckoutItem] = useState(null)
   return (
     <section className="fleet-sale">
       <div className="fleet-page-heading">
+        {selectedItem && <button className="sale-back-to-list" type="button" onClick={() => setSelectedItem(null)}><ChevronLeft size={17} /> All items</button>}
         <span>Intercape</span>
-        <h1>COACHES &amp; TRAILERS FOR SALE</h1>
+        <h1>{selectedItem ? selectedItem.name : 'COACHES & TRAILERS FOR SALE'}</h1>
       </div>
-      <div className="fleet-sale-list">
-        {saleItems.map((item) => <SaleItemCard expanded item={item} key={item.name} onBuy={setCheckoutItem} />)}
-      </div>
+      {selectedItem ? <div className="sale-product-detail">
+        <SaleItemCard expanded item={selectedItem} onBuy={setCheckoutItem} actionLabel="Continue to checkout" />
+        <p>{selectedItem.description}</p>
+      </div> : <div className="fleet-sale-list">
+        {saleItems.map((item) => <SaleItemCard expanded item={item} key={item.name} onBuy={setSelectedItem} />)}
+      </div>}
       {checkoutItem && <SaleCheckout item={checkoutItem} onClose={() => setCheckoutItem(null)} />}
     </section>
   )
 }
 
-function FleetDetailPage({ selectedFleet, onSelectFleet, onBook }) {
+function FleetDetailPage({ selectedFleet, onSelectFleet, onBook, selectedSaleItem }) {
   const fleet = fleetModels.find(({ id }) => id === selectedFleet) || fleetModels[0]
   const isForSale = selectedFleet === 'for-sale'
 
   return (
     <main className="fleet-page">
       <FleetNavigation selectedFleet={selectedFleet} onSelectFleet={onSelectFleet} />
-      {isForSale ? <ForSalePage /> : (
+      {isForSale ? <ForSalePage initialItem={selectedSaleItem} /> : (
         <>
           <section className="fleet-hero">
             <div className="fleet-hero-inner">
@@ -1655,6 +1658,7 @@ function WhatsAppWidget() {
 export default function App() {
   const [screen, setScreen] = useState('home')
   const [selectedFleet, setSelectedFleet] = useState('sleepliner')
+  const [selectedSaleItem, setSelectedSaleItem] = useState(null)
   const [fleetMenuOpen, setFleetMenuOpen] = useState(false)
   const pendingSearchScroll = useRef(false)
   const [search, setSearch] = useState({
@@ -1727,6 +1731,7 @@ export default function App() {
 
   const chooseFleet = (fleetId) => {
     setSelectedFleet(fleetId)
+    setSelectedSaleItem(null)
     setScreen('fleet')
     setFleetMenuOpen(false)
     setMenuOpen(false)
@@ -1750,6 +1755,7 @@ export default function App() {
         ? <Home
           onSearch={runSearch}
           onSale={() => chooseFleet('for-sale')}
+          onSaleItem={(item) => { setSelectedFleet('for-sale'); setSelectedSaleItem(item); setScreen('fleet') }}
           cities={cities}
         />
         : screen === 'results'
@@ -1788,7 +1794,7 @@ export default function App() {
                   ? <TicketsPage />
                   : screen === 'profile'
                     ? <ProfilePage />
-                    : <FleetDetailPage selectedFleet={selectedFleet} onSelectFleet={setSelectedFleet} onBook={goToSearch} />}
+                    : <FleetDetailPage selectedFleet={selectedFleet} onSelectFleet={setSelectedFleet} onBook={goToSearch} selectedSaleItem={selectedSaleItem} />}
       <PartnerFooter />
       {screen !== 'results' && screen !== 'basket' && screen !== 'booking' && (
         <BottomNav

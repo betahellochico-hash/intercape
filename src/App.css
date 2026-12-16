@@ -562,8 +562,28 @@
 }
 
 .fleet-page-heading {
+  position: relative;
   margin: 0 auto 42px;
   text-align: center;
+}
+
+.sale-back-to-list {
+  position: absolute;
+  top: 0;
+  left: 0;
+  min-height: 38px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid #e9e2dd;
+  border-radius: 999px;
+  background: #fff;
+  color: #514b4b;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
 }
 
 .fleet-page-heading span {
@@ -704,6 +724,20 @@
   font-size: 13px;
   font-style: italic;
   text-transform: capitalize;
+}
+
+.sale-product-detail {
+  width: min(100%, 900px);
+  margin: 0 auto;
+}
+
+.sale-product-detail > p {
+  max-width: 720px;
+  margin: 18px auto 0;
+  color: #514b4b;
+  font-size: 15px;
+  line-height: 1.65;
+  text-align: center;
 }
 
 .fleet-sale-details a {
@@ -5599,6 +5633,8 @@ select:focus-visible {
   .sale-choice-group { display: grid; gap: 11px; }
   .sale-wallet { align-items: flex-start; }
   .sale-wallet > img { width: 82px; height: 82px; flex-basis: 82px; }
+  .sale-back-to-list { position: static; margin: 0 auto 15px; }
+  .fleet-page-heading:has(.sale-back-to-list) h1 { font-size: clamp(24px, 7vw, 36px); }
 }
 
 @media (max-width: 640px) {
