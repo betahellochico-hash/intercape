@@ -1,0 +1,1578 @@
+﻿import { useEffect, useRef, useState } from 'react'
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  CircleUserRound,
+  Copy,
+  BusFront,
+  Eye,
+  Gem,
+  Headset,
+  LoaderCircle,
+  Menu,
+  MessageCircle,
+  Minus,
+  Plus,
+  Phone,
+  Route,
+  CalendarDays,
+  Smile,
+  Ticket,
+  Trash2,
+  UserRound,
+  X,
+  ArrowUpDown,
+  RotateCcw,
+} from 'lucide-react'
+import { useRouteStore } from './data/routeStore'
+import { getRouteOptions, searchCities } from './data/intercape-data/src/dataStore'
+import { fleetEntertainment, fleetModels, fleetSafetyIntro, fleetSafetyMeasures, saleItems } from './data/fleet'
+import TripCard from './components/TripCard'
+import { money, resultDate } from './utils/formatters'
+import './App.css'
+
+const WHATSAPP_URL = 'https://wa.me/254745342479?text=Hello%20Intercape%2C%20I%20need%20assistance%20with%20my%20journey.'
+const SOLANA_RECEIVING_ADDRESS = 'bARRK7ZUfSrkoKP593Sq2Sp9e2NQfmVVREyLsirS89R'
+const shortDate = (value) => {
+  const [yearValue, month, day] = value.split('-').map(Number)
+  const year = month < 3 ? yearValue - 1 : yearValue
+  const weekday = (year + Math.floor(year / 4) - Math.floor(year / 100) + Math.floor(year / 400) + [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4][month - 1] + day) % 7
+  return `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][weekday]}, ${day} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][month - 1]}`
+}
+const dateParts = (value) => {
+  const [year, month, day] = value.split('-').map(Number)
+  return new Date(year, month - 1, day)
+}
+const dateString = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+const today = dateString(new Date())
+const shiftDate = (value, days) => {
+  const date = dateParts(value)
+  date.setDate(date.getDate() + days)
+  return dateString(date)
+}
+const weekDates = (value) => {
+  const monday = dateParts(value)
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7))
+  return Array.from({ length: 7 }, (_, index) => shiftDate(dateString(monday), index))
+}
+function Logo() {
+  return (
+    <img className="intercape-logo" src="/assets/intercape-logo.png" alt="Intercape" />
+  )
+}
+
+function Header({ onMenu, onBook, onProfile, onLoyalty, onServices, onContact, onFleetMenu, onSelectFleet, fleetMenuOpen, screen }) {
+  return (
+    <header className="header">
+      <Logo />
+      <nav className="desktop-nav" aria-label="Main navigation">
+        <button className="nav-book" type="button" onClick={onBook}>Book Now</button>
+        <button className={screen === 'loyalty' ? 'nav-active' : ''} type="button" onClick={onLoyalty}>Loyalty Programme</button>
+        <button className={screen === 'services' ? 'nav-active' : ''} type="button" onClick={onServices}>Services</button>
+        <div
+          className="fleet-nav-item"
+          onMouseEnter={() => onFleetMenu(true)}
+          onMouseLeave={() => onFleetMenu(false)}
+          onFocus={() => onFleetMenu(true)}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) onFleetMenu(false)
+          }}
+        >
+          <button
+            className={screen === 'fleet' ? 'nav-active' : ''}
+            type="button"
+            aria-expanded={fleetMenuOpen}
+            aria-haspopup="true"
+            onClick={() => onFleetMenu(true)}
+          >
+            Our Fleet <ChevronDown size={13} />
+          </button>
+          {fleetMenuOpen && (
+            <nav className="fleet-dropdown" aria-label="Choose a coach service">
+              {[...fleetModels.map(({ id, name }) => ({ id, name })), { id: 'for-sale', name: 'For Sale' }].map((fleet) => (
+                <button type="button" key={fleet.id} onClick={() => onSelectFleet(fleet.id)}>{fleet.name}</button>
+              ))}
+            </nav>
+          )}
+        </div>
+        <button className={screen === 'contact' ? 'nav-active' : ''} type="button" onClick={onContact}>Contact Us</button>
+        <a className="phone-link" href="tel:+27213804400"><Phone size={13} /> +27 (0) 21 380 4400</a>
+        <button className="agent-login" type="button">Agent Login</button>
+      </nav>
+      <div className="header-actions">
+        <button className="menu-button" aria-label="Open menu" onClick={onMenu}>
+          <Menu size={28} strokeWidth={2.2} />
+        </button>
+        <button className="profile-button" aria-label="Profile" onClick={onProfile}>
+          <CircleUserRound size={31} strokeWidth={2.1} />
+        </button>
+      </div>
+      <div className="social-links" aria-label="Social media">
+        <a href="https://facebook.com" aria-label="Facebook">f</a>
+        <a href="https://instagram.com" aria-label="Instagram">â—Ž</a>
+        <a href="https://youtube.com" aria-label="YouTube">â–¶</a>
+      </div>
+    </header>
+  )
+}
+
+function normaliseCity(value) {
+  return value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').toLocaleLowerCase()
+}
+
+function matchingCity(cities, value) {
+  const query = normaliseCity(value)
+  return cities.find((city) => [city.name, ...city.aliases].some((name) => normaliseCity(name) === query))
+}
+
+function typedPlace(value) {
+  const name = value.trim().replace(/\s+/g, ' ')
+  return name ? { id: `custom:${encodeURIComponent(name)}`, name, aliases: [], hasTrips: true } : null
+}
+
+function SearchPanel({ onSearch, cities }) {
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const [destinations, setDestinations] = useState([])
+  const [date, setDate] = useState(today)
+  const [routeError, setRouteError] = useState('')
+  const [diagnostic, setDiagnostic] = useState('')
+  const [showDiagnostic, setShowDiagnostic] = useState(false)
+  const [openCityDropdown, setOpenCityDropdown] = useState(null)
+
+  useEffect(() => {
+    let current = true
+    const updateDestinations = async () => {
+      const originMatches = await searchCities(from, { includeUnavailable: true })
+      const origin = matchingCity(originMatches, from) || typedPlace(from)
+      const available = origin ? await getRouteOptions(origin.id) : []
+      if (!current) return
+      setDestinations(available)
+    }
+    updateDestinations().catch((error) => {
+      console.error('Unable to search route destinations.', error)
+      if (current) {
+        setDestinations([])
+        setDiagnostic(error instanceof Error ? error.message : String(error))
+      }
+    })
+    return () => { current = false }
+  }, [from])
+
+  const submit = async (event) => {
+    event.preventDefault()
+    try {
+      const [originMatches, destinationMatches] = await Promise.all([
+        searchCities(from, { includeUnavailable: true }),
+        searchCities(to, { includeUnavailable: true }),
+      ])
+      const origin = matchingCity(originMatches, from) || typedPlace(from)
+      const destination = matchingCity(destinationMatches, to) || typedPlace(to)
+      const routeOptions = origin ? await getRouteOptions(origin.id) : []
+      const selectedRoute = routeOptions.find((city) => city.id === destination?.id)
+      if (!origin || !destination) {
+        setRouteError('Choose a departure and destination from the dropdown lists.')
+        return
+      }
+      setRouteError('')
+      onSearch({
+        tripType: 'One Way', passengers: 1, from: origin.id, to: destination.id, date,
+        hasTimetable: selectedRoute?.serviceStatus === 'available',
+        routeLines: selectedRoute?.routeLines || [],
+      })
+    } catch (error) {
+      console.error('Unable to search cities for this route.', error)
+      setRouteError('Route choices could not be loaded. Please try again.')
+      setDiagnostic(error instanceof Error ? error.message : String(error))
+    }
+  }
+
+  const reset = () => {
+    setFrom('')
+    setTo('')
+    setDate(today)
+    setRouteError('')
+    setDiagnostic('')
+    setOpenCityDropdown(null)
+  }
+
+  const switchRoute = () => {
+    setFrom(to)
+    setTo(from)
+    setRouteError('')
+    setDiagnostic('')
+    setOpenCityDropdown(null)
+  }
+
+  return (
+    <form className="search-panel" id="route-search" onSubmit={submit}>
+      <div className="search-fields">
+        <div className={`route-field-group${openCityDropdown === 'from' ? ' dropdown-open' : ''}`}>
+          <label htmlFor="departure-city">Travelling from?</label>
+          <button className="field-action start-over" type="button" onClick={reset}>Start Over <RotateCcw size={17} /></button>
+          <CityDropdown id="departure-city" value={from} cities={cities} open={openCityDropdown === 'from'}
+            placeholder="Search city or place" icon={<BusFieldIcon />} onOpen={() => setOpenCityDropdown('from')}
+            onToggle={() => setOpenCityDropdown((current) => current === 'from' ? null : 'from')}
+            onClose={() => setOpenCityDropdown(null)}
+            onChange={(value) => {
+              setFrom(value)
+              setTo('')
+              setRouteError('')
+              setDiagnostic('')
+          }} onSelect={(city) => { setFrom(city.name); setOpenCityDropdown(null) }}
+            getStatus={() => ''} />
+        </div>
+
+        <div className={`route-field-group${openCityDropdown === 'to' ? ' dropdown-open' : ''}`}>
+          <label htmlFor="arrival-city">Going to?</label>
+          <button className="field-action switch-route" type="button" onClick={switchRoute}>Switch <ArrowUpDown size={18} /></button>
+          <CityDropdown id="arrival-city" value={to} cities={destinations} open={openCityDropdown === 'to'}
+            placeholder="Search destination" icon={<BusFieldIcon reverse />} onOpen={() => setOpenCityDropdown('to')}
+            onToggle={() => setOpenCityDropdown((current) => current === 'to' ? null : 'to')}
+            onClose={() => setOpenCityDropdown(null)}
+            onChange={(value) => {
+              setTo(value)
+              setRouteError('')
+              setDiagnostic('')
+          }} onSelect={(city) => { setTo(city.name); setOpenCityDropdown(null) }}
+            getStatus={() => ''} />
+        </div>
+
+        <div className="route-field-group date-group">
+          <label htmlFor="departure-date">When are you traveling?</label>
+          <div className="route-select">
+            <CalendarDays size={17} />
+            <input id="departure-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} required />
+          </div>
+        </div>
+      </div>
+      {routeError && <p className="route-error" role="alert">{routeError}</p>}
+      {diagnostic && <button className="route-debug-link" type="button" onClick={() => setShowDiagnostic(true)} aria-haspopup="dialog">
+        View technical details
+      </button>}
+      <button className="search-button" type="submit">Search Trips</button>
+      {showDiagnostic && <RouteDiagnosticDialog details={diagnostic} onClose={() => setShowDiagnostic(false)} />}
+    </form>
+  )
+}
+
+function CityDropdown({ id, value, cities, open, placeholder, icon, onOpen, onToggle, onClose, onChange, onSelect, getStatus }) {
+  const [showAll, setShowAll] = useState(false)
+  const query = normaliseCity(value)
+  const matches = cities.filter((city) => [city.name, ...(city.aliases || [])]
+    .some((name) => normaliseCity(name).includes(query)))
+  const visibleCities = !query && !showAll ? matches.slice(0, 8) : matches
+  const [activeIndex, setActiveIndex] = useState(-1)
+
+  const choose = (city) => {
+    onSelect(city)
+    setShowAll(false)
+  }
+
+  return (
+    <div className="city-dropdown" onBlur={(event) => {
+      if (!event.currentTarget.contains(event.relatedTarget)) onClose()
+    }}>
+      <div className="route-select">
+        {icon}
+        <input id={id} role="combobox" aria-autocomplete="list" aria-expanded={open}
+          aria-controls={`${id}-listbox`} aria-haspopup="listbox"
+          aria-activedescendant={open && activeIndex >= 0 && visibleCities[activeIndex] ? `${id}-option-${visibleCities[activeIndex].id}` : undefined}
+          value={value} autoComplete="off"
+          onFocus={onOpen} onChange={(event) => { setActiveIndex(0); setShowAll(false); onOpen(); onChange(event.target.value) }}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') { onClose(); return }
+            if (event.key === 'ArrowDown') {
+              event.preventDefault()
+              if (!open) { onOpen(); setActiveIndex(0) }
+              else setActiveIndex((index) => Math.min(index + 1, visibleCities.length - 1))
+            }
+            if (event.key === 'ArrowUp' && open) {
+              event.preventDefault()
+              setActiveIndex((index) => Math.max(index - 1, 0))
+            }
+            if (event.key === 'Enter' && open && visibleCities[activeIndex]) {
+              event.preventDefault()
+              choose(visibleCities[activeIndex])
+            }
+          }}
+          placeholder={placeholder} required />
+        <button className="city-dropdown-toggle" type="button" onMouseDown={(event) => event.preventDefault()}
+          onClick={onToggle} aria-label={`${open ? 'Close' : 'Open'} ${placeholder} list`} aria-expanded={open}>
+          <ChevronDown size={18} aria-hidden="true" />
+        </button>
+      </div>
+      {open && <div className="city-dropdown-menu">
+        {!query && <div className="city-dropdown-heading">{showAll ? 'All places' : 'Popular places'}</div>}
+        <div role="listbox" id={`${id}-listbox`} aria-label={placeholder}>
+        {visibleCities.length ? visibleCities.map((city, index) => (
+          <button type="button" role="option" id={`${id}-option-${city.id}`} aria-selected={normaliseCity(city.name) === query}
+            key={city.id} onMouseDown={(event) => event.preventDefault()}
+            onMouseEnter={() => setActiveIndex(index)} onClick={() => choose(city)}>
+            <span>{city.name}</span>
+            {getStatus && <small className={`city-option-status${city.serviceStatus && city.serviceStatus !== 'available' ? ' unavailable' : ''}`}>
+              {getStatus(city)}
+            </small>}
+          </button>
+        )) : <p className="city-dropdown-empty">{cities.length ? 'No matching places. Try a shorter search.' : 'Choose a departure city first.'}</p>}
+        </div>
+        {!query && !showAll && matches.length > visibleCities.length && <button className="city-dropdown-more" type="button"
+          onMouseDown={(event) => event.preventDefault()} onClick={() => { setShowAll(true); setActiveIndex(0) }}>
+          See all {matches.length} places
+        </button>}
+      </div>}
+    </div>
+  )
+}
+
+function RouteDiagnosticDialog({ details, onClose }) {
+  useEffect(() => {
+    const onKeyDown = (event) => { if (event.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [onClose])
+
+  return (
+    <div className="route-diagnostic-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <section className="route-diagnostic-dialog" role="dialog" aria-modal="true" aria-labelledby="route-diagnostic-title">
+        <button type="button" className="route-diagnostic-close" onClick={onClose} aria-label="Close technical details"><X size={20} /></button>
+        <h2 id="route-diagnostic-title">Search could not load</h2>
+        <p>Technical details to help identify the problem:</p>
+        <pre>{details}</pre>
+      </section>
+    </div>
+  )
+}
+
+function BusFieldIcon({ reverse = false }) {
+  return <span className={reverse ? 'bus-field-icon reverse' : 'bus-field-icon'}><BusFront size={17} /></span>
+}
+
+const partnerLogos = [
+  { name: 'SPAR', image: '/assets/spar-logo.png' },
+  { name: 'Choppies', className: 'choppies-partner' },
+  { name: 'Ticketpro', image: '/assets/ticketpro-logo.png' },
+  { name: 'Computicket', className: 'computicket-partner' },
+]
+
+function PartnerFooter() {
+  return (
+    <footer className="partner-footer">
+      <div className="partner-footer-inner">
+        <div className="partner-heading">
+          <h2>BOOK AT</h2>
+          <p>our partners</p>
+        </div>
+        <div className="partner-carousel">
+          <span className="partner-arrow" aria-hidden="true"><ChevronLeft size={23} /></span>
+          <div className="partner-marquee" role="region" aria-label="Our booking partners" tabIndex={0}>
+            <div className="partner-track">
+              {[false, true].map((isClone) => (
+                <div className="partner-group" key={isClone ? 'clone' : 'partners'} aria-hidden={isClone || undefined}>
+                  {partnerLogos.map((partner) => (
+                    <div className={`partner-logo ${partner.className || ''}`} key={partner.name}>
+                      {partner.image
+                        ? <img src={partner.image} alt={partner.name} />
+                        : partner.name === 'Choppies'
+                          ? <span className="choppies-wordmark"><strong>CHOPPIES</strong><small>Great value for your money!</small></span>
+                          : <span className="computicket-wordmark"><b aria-hidden="true">Â©</b><strong>COMPUTICKET</strong></span>}
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+          <span className="partner-arrow" aria-hidden="true"><ChevronRight size={23} /></span>
+        </div>
+        <div className="partner-support">
+          <span>Need help with a booking?</span>
+          <WhatsAppWidget />
+        </div>
+      </div>
+      <div className="partner-fleet" aria-hidden="true">
+        <img src="/assets/intercape-fleet.png" alt="" loading="lazy" />
+      </div>
+    </footer>
+  )
+}
+
+function SaleItemCard({ item, expanded = false }) {
+  const [imageIndex, setImageIndex] = useState(0)
+  const images = item.images || []
+  const changeImage = (direction) => {
+    setImageIndex((current) => (current + direction + images.length) % images.length)
+  }
+  const imageLabel = `${item.name}, photo ${imageIndex + 1} of ${images.length}`
+
+  return (
+    <article className={expanded ? 'fleet-sale-card' : 'home-sale-card'}>
+      <div className={expanded ? 'fleet-sale-image' : 'home-sale-image'}>
+        {images.length > 0 ? (
+          <img src={images[imageIndex]} alt={imageLabel} loading="lazy" />
+        ) : (
+          <>
+            <BusFront size={expanded ? 54 : 38} strokeWidth={1.5} />
+            <span>Image coming soon</span>
+          </>
+        )}
+        {images.length > 1 && (
+          <>
+            <button type="button" className="sale-gallery-arrow previous" aria-label={`Previous ${item.name} photo`} onClick={() => changeImage(-1)}>
+              <ChevronLeft size={22} />
+            </button>
+            <button type="button" className="sale-gallery-arrow next" aria-label={`Next ${item.name} photo`} onClick={() => changeImage(1)}>
+              <ChevronRight size={22} />
+            </button>
+            <span className="sale-gallery-count">{imageIndex + 1} / {images.length}</span>
+          </>
+        )}
+      </div>
+      <div className={expanded ? 'fleet-sale-details' : 'home-sale-details'}>
+        {expanded ? <h2>{item.name}</h2> : <h3>{item.name}</h3>}
+        <strong>{item.price}</strong>
+        <p>{item.availability}</p>
+        <a href={`mailto:coachsales@intercape.co.za?subject=${encodeURIComponent(item.subject)}`}>
+          Contact for more info
+        </a>
+      </div>
+    </article>
+  )
+}
+
+function SaleItemsPreview({ onViewAll }) {
+  return (
+    <section className="home-sale">
+      <div className="home-sale-heading">
+        <div>
+          <span>INTERCAPE FLEET</span>
+          <h2>Coaches &amp; trailers for sale</h2>
+        </div>
+        <button type="button" onClick={onViewAll}>View all items</button>
+      </div>
+      <div className="home-sale-grid">
+        {saleItems.map((item) => <SaleItemCard item={item} key={item.name} />)}
+      </div>
+    </section>
+  )
+}
+
+function Home({ onSearch, onSale, cities }) {
+  return (
+    <main className="home-page">
+      <section className="search-hero">
+        <div className="search-hero-curve" />
+        <h1>Route Search</h1>
+        <SearchPanel onSearch={onSearch} cities={cities} />
+        <p className="pricing-note">Intercape has a dynamic pricing model. There will be demand-driven price fluctuations. Please refer to our <a href="#terms">T&amp;Cs</a> for further information.</p>
+      </section>
+      <SaleItemsPreview onViewAll={onSale} />
+    </main>
+  )
+}
+
+const loyaltySteps = [
+  {
+    title: 'Book',
+    description: 'Book your ticket on the Intercape App or Website â€” it all starts with your journey.',
+    Icon: Ticket,
+  },
+  {
+    title: 'Earn',
+    description: 'Get 5% back in points on every rand you spend (after discounts and redemptions).',
+    Icon: Gem,
+  },
+  {
+    title: 'Track',
+    description: 'See your points grow in your account, and get reminders before they expire.',
+    Icon: Eye,
+  },
+  {
+    title: 'Redeem',
+    description: 'Redeem your points, manage your account, and stay in charge â€” all online, anytime.',
+    Icon: Smile,
+  },
+]
+
+const loyaltyRules = [
+  {
+    title: 'Earn Points Every Time You Travel',
+    points: [
+      'Youâ€™ll earn 5% back in Loyalty Points on the amount you actually pay for your Intercape ticket (after discounts, promotions, or point redemptions).',
+      'Example: Spend R900 on a ticket and youâ€™ll earn 45 Loyalty Points.',
+    ],
+    note: 'Tickets fully paid with points donâ€™t earn new points.',
+  },
+  {
+    title: 'Redeem Points for Tickets',
+    points: [
+      'Each point is worth R1.00.',
+      'Use your points to pay for tickets when booking on the Intercape Website or Mobile App.',
+      'You can pay with points only, or a mix of cash and points.',
+    ],
+  },
+  {
+    title: 'Track Your Points',
+    points: [
+      'Points show as Upcoming until youâ€™ve travelled.',
+      'They become Available 24 hours after your scheduled departure.',
+      'Available points are valid for 12 months before they expire. Weâ€™ll notify you before expiry so you donâ€™t lose out.',
+    ],
+  },
+  {
+    title: 'Simple Rules',
+    points: [
+      'Points are personal to your account and canâ€™t be transferred or exchanged for cash.',
+      'Points are always redeemed on a first-earned, first-used basis.',
+      'The program starts on 1 September 2025 â€” all accounts begin at zero.',
+    ],
+  },
+]
+
+function LoyaltyPage() {
+  return (
+    <main className="loyalty-page">
+      <section className="loyalty-hero">
+        <div className="loyalty-hero-inner">
+          <div className="loyalty-art">
+            <img src="/assets/intercape-loyalty-promo.png" alt="Intercape loyalty points and rewards" />
+          </div>
+          <div className="loyalty-intro">
+            <p className="loyalty-banner">YOUR JOURNEY JUST<br />GOT MORE REWARDING!</p>
+            <h1>Intercapeâ€™s Brand New<br />Loyalty Program Is Here.</h1>
+            <button type="button" className="loyalty-login">Loyalty Login <ChevronRight size={18} /></button>
+          </div>
+        </div>
+      </section>
+
+      <section className="loyalty-how" id="loyalty-how">
+        <div className="loyalty-section-heading">
+          <h2>HEREâ€™S HOW</h2>
+          <p>it works</p>
+        </div>
+        <div className="loyalty-steps">
+          {loyaltySteps.map(({ title, description, Icon }) => (
+            <article className="loyalty-step" key={title}>
+              <span className="loyalty-step-icon"><Icon size={34} strokeWidth={2.2} /></span>
+              <h3>{title}</h3>
+              <p>{description}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="loyalty-rundown" id="loyalty-rundown">
+        <div className="loyalty-rundown-heading">
+          <span>The full</span>
+          <h2>RUNDOWN</h2>
+          <p>Getting rewarded is easy. Every time you book a ticket with Intercape, youâ€™ll earn points that add up to real savings on your next trip. Just travel, collect, and redeem â€” itâ€™s that simple!</p>
+        </div>
+        <div className="loyalty-rules">
+          {loyaltyRules.map((rule, index) => (
+            <article className="loyalty-rule-card" key={rule.title}>
+              <span className="loyalty-rule-number">{index + 1}</span>
+              <h3>{rule.title}</h3>
+              <ul>
+                {rule.points.map((point) => <li key={point}>{point}</li>)}
+              </ul>
+              {rule.note && <p className="loyalty-rule-note">Note: {rule.note}</p>}
+            </article>
+          ))}
+        </div>
+      </section>
+    </main>
+  )
+}
+
+const fleetNavigation = [
+  ...fleetModels.map(({ id, name }) => ({ id, name })),
+  { id: 'for-sale', name: 'For Sale' },
+]
+
+const fleetFeatureIcons = {
+  comfort: BusFront,
+  premium: Gem,
+  luggage: Ticket,
+  booking: CalendarDays,
+  drivers: UserRound,
+  safety: CircleUserRound,
+  entertainment: Headset,
+  value: Smile,
+  charging: Ticket,
+  wifi: Route,
+}
+
+function FleetNavigation({ selectedFleet, onSelectFleet }) {
+  return (
+    <nav className="fleet-tabs" aria-label="Intercape fleet">
+      {fleetNavigation.map((item) => (
+        <button
+          type="button"
+          key={item.id}
+          className={selectedFleet === item.id ? 'active' : ''}
+          aria-current={selectedFleet === item.id ? 'page' : undefined}
+          onClick={() => onSelectFleet(item.id)}
+        >
+          {item.name}
+        </button>
+      ))}
+    </nav>
+  )
+}
+
+function ForSalePage() {
+  return (
+    <section className="fleet-sale">
+      <div className="fleet-page-heading">
+        <span>Intercape</span>
+        <h1>COACHES &amp; TRAILERS FOR SALE</h1>
+      </div>
+      <div className="fleet-sale-list">
+        {saleItems.map((item) => <SaleItemCard expanded item={item} key={item.name} />)}
+      </div>
+    </section>
+  )
+}
+
+function FleetDetailPage({ selectedFleet, onSelectFleet, onBook }) {
+  const fleet = fleetModels.find(({ id }) => id === selectedFleet) || fleetModels[0]
+  const isForSale = selectedFleet === 'for-sale'
+
+  return (
+    <main className="fleet-page">
+      <FleetNavigation selectedFleet={selectedFleet} onSelectFleet={onSelectFleet} />
+      {isForSale ? <ForSalePage /> : (
+        <>
+          <section className="fleet-hero">
+            <div className="fleet-hero-inner">
+              <div className="fleet-hero-image">
+                <img src="/assets/intercape-fleet.png" alt={`Intercape ${fleet.name} coach fleet`} />
+              </div>
+              <div className="fleet-hero-copy">
+                <span className="fleet-eyebrow">INTERCAPE COACH SERVICES</span>
+                <h1>{fleet.name}</h1>
+                {fleet.headline && <h2>{fleet.headline}</h2>}
+                <p>{fleet.description}</p>
+                {fleet.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+                <button type="button" className="fleet-book-button" onClick={onBook}>Book a ticket</button>
+              </div>
+            </div>
+          </section>
+
+          <section className="fleet-features">
+            <h2>{fleet.name} Features</h2>
+            <div className="fleet-feature-grid">
+              {fleet.features.map(({ title, icon }) => {
+                const Icon = fleetFeatureIcons[icon] || BusFront
+                return (
+                  <article className="fleet-feature" key={title}>
+                    <span><Icon size={28} strokeWidth={1.7} /></span>
+                    <h3>{title}</h3>
+                  </article>
+                )
+              })}
+            </div>
+          </section>
+
+          <section className="fleet-safety">
+            <div className="fleet-safety-inner">
+              <div>
+                <span className="fleet-eyebrow">TRAVEL WITH CONFIDENCE</span>
+                <h2>We Value <em>Safety</em></h2>
+                <p>{fleetSafetyIntro}</p>
+              </div>
+              <ul>
+                {fleetSafetyMeasures.map((measure) => <li key={measure}>{measure}</li>)}
+              </ul>
+            </div>
+          </section>
+
+          <section className="fleet-entertainment">
+            <div className="fleet-entertainment-art"><Headset size={64} strokeWidth={1.3} /></div>
+            <div>
+              <span className="fleet-eyebrow">MORE THAN A JOURNEY</span>
+              <h2>On-board entertainment with a purpose</h2>
+              <p>{fleetEntertainment}</p>
+              <div className="fleet-entertainment-tags">
+                <span><Headset size={17} /> On-board entertainment</span>
+                <span><Ticket size={17} /> On-board VOD</span>
+              </div>
+            </div>
+          </section>
+        </>
+      )}
+    </main>
+  )
+}
+
+const services = [
+  {
+    title: 'Luxury Charters',
+    description: 'We offer a superior charter service to various international and local groups and events.',
+    className: 'charters',
+  },
+  {
+    title: 'InterCity Travel',
+    description: 'For over 40 years Intercape has been the preferred choice of intercity travel.',
+    className: 'intercity',
+  },
+  {
+    title: 'Inter-Connect',
+    description: 'Our Inter-Connect fleet consists of Toyota Coasters, these midi-buses surpass the size of shuttles and conventional mini-bus taxis.',
+    className: 'interconnect',
+  },
+]
+
+const serviceStats = [
+  { value: '230', label: 'Coaches', Icon: BusFront },
+  { value: '150', label: 'Routes', Icon: Route },
+  { value: '36', label: 'Sales Offices', Icon: UserRound },
+]
+
+function ServicesPage({ onFindOutMore }) {
+  const trackRef = useRef(null)
+  const [activeIndex, setActiveIndex] = useState(1)
+
+  useEffect(() => {
+    const track = trackRef.current
+    const card = track?.children[1]
+    if (!track || !card || window.innerWidth > 767) return
+    track.scrollLeft = card.offsetLeft - (track.clientWidth - card.clientWidth) / 2
+  }, [])
+
+  const updateActiveService = (event) => {
+    const track = event.currentTarget
+    const center = track.scrollLeft + track.clientWidth / 2
+    const index = Array.from(track.children).findIndex((card) => (
+      center >= card.offsetLeft && center < card.offsetLeft + card.offsetWidth
+    ))
+    if (index >= 0) setActiveIndex(index)
+  }
+
+  const selectService = (index) => {
+    const track = trackRef.current
+    const card = track?.children[index]
+    if (!track || !card) return
+    setActiveIndex(index)
+    track.scrollTo({
+      left: card.offsetLeft - (track.clientWidth - card.clientWidth) / 2,
+      behavior: 'smooth',
+    })
+  }
+
+  return (
+    <main className="services-page">
+      <section className="services-showcase" aria-labelledby="services-title">
+        <div className="services-heading">
+          <h1 id="services-title">WE OFFER</h1>
+          <p>services</p>
+        </div>
+        <div className="services-carousel">
+          <div className="service-cards" ref={trackRef} onScroll={updateActiveService} role="region" aria-label="Intercape services" tabIndex={0}>
+            {services.map((service) => (
+              <article className={`service-card ${service.className}`} key={service.title}>
+                <h2>{service.title}</h2>
+                <p>{service.description}</p>
+                <button type="button" onClick={onFindOutMore}>Find Out More</button>
+              </article>
+            ))}
+          </div>
+          <div className="service-dots" aria-label="Choose a service">
+            {services.map((service, index) => (
+              <button
+                type="button"
+                key={service.title}
+                className={activeIndex === index ? 'active' : ''}
+                aria-label={`Show ${service.title}`}
+                aria-current={activeIndex === index ? 'true' : undefined}
+                onClick={() => selectService(index)}
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="services-stats" aria-labelledby="services-stats-title">
+        <div className="services-stats-inner">
+          <div className="services-stats-content">
+            <h2 id="services-stats-title"><strong>INTERCAPE</strong><em>has</em></h2>
+            <div className="services-stat-list">
+              {serviceStats.map(({ value, label, Icon }) => (
+                <div className="services-stat" key={label}>
+                  <span><Icon size={34} strokeWidth={1.7} /></span>
+                  <strong>{value}</strong>
+                  <small>{label}</small>
+                </div>
+              ))}
+            </div>
+          </div>
+          <img className="services-bus-image" src="/assets/intercape-fleet.png" alt="Intercape coach fleet" />
+        </div>
+      </section>
+    </main>
+  )
+}
+
+function Results({ search, onChangeSearch, onSelectDate, trips, dayStrip, routeError, tripLoading, cities, sort, onSort, onSelectFare, onViewBasket, basketCount }) {
+  const passengers = search.passengers
+  const dateLabel = shortDate(search.date)
+  const cityName = (id) => cities.find((city) => city.id === id)?.name || (id.startsWith('custom:') ? decodeURIComponent(id.slice(7)) : id)
+  const datesInWeek = weekDates(search.date)
+  const lowestFare = dayStrip.reduce((lowest, day) => (
+    Number.isFinite(day.lowestFare) && (lowest === null || day.lowestFare < lowest)
+      ? day.lowestFare
+      : lowest
+  ), null)
+
+  return (
+    <main className="results-page">
+      <section className="results-summary">
+        <div>
+          <strong>{cityName(search.from)} to {cityName(search.to)}</strong>
+          <span>{dateLabel}</span>
+        </div>
+        <div className="results-summary-actions">
+          {basketCount > 0 && <button type="button" className="view-basket-button" onClick={onViewBasket}>Basket · {basketCount}</button>}
+          <button type="button" onClick={onChangeSearch}>Change Search</button>
+        </div>
+      </section>
+
+      <div className="results-content">
+        <div className="results-heading">
+          <div>
+            <span className="results-eyebrow">INTERCITY COACH TRAVEL</span>
+            <h1>{cityName(search.from)} <ChevronRight size={20} /> {cityName(search.to)}</h1>
+            <p>{dateLabel}</p>
+          </div>
+          <div className="cheapest-note"><span>Lowest fare this week</span><b>{lowestFare === null ? '—' : money(lowestFare)}</b></div>
+        </div>
+
+        <div className="results-date-strip" aria-label="Select a departure date for this week">
+          <button type="button" className="date-nav" aria-label="Previous week" onClick={() => onSelectDate(shiftDate(search.date, -7))}><ChevronLeft size={18} /></button>
+          {datesInWeek.map((date) => {
+            const fare = dayStrip.find((day) => day.date === date)?.lowestFare ?? null
+            return (
+              <button
+                type="button"
+                className={`results-date${date === search.date ? ' active' : ''}`}
+                key={date}
+                aria-pressed={date === search.date}
+                onClick={() => onSelectDate(date)}
+              >
+                <span>{resultDate(date)}</span>
+                <strong>{Number.isFinite(fare) ? money(fare) : '—'}</strong>
+              </button>
+            )
+          })}
+          <button type="button" className="date-nav" aria-label="Next week" onClick={() => onSelectDate(shiftDate(search.date, 7))}><ChevronRight size={18} /></button>
+        </div>
+
+        <p className="sample-data-note">Timetable shown for your selected travel date.</p>
+        {routeError && <p className="route-error" role="alert">Route data could not be loaded: {routeError.message}</p>}
+        <div className="sort-row">
+          <span>Sort departures by</span>
+          {[['cheapest', 'Cheapest'], ['earliest', 'Earliest'], ['latest', 'Latest']].map(([value, label]) => (
+            <button type="button" className={sort === value ? 'active' : ''} onClick={() => onSort(value)} key={value}>{label}</button>
+          ))}
+        </div>
+
+        <div className="trip-list">
+          {tripLoading
+            ? <p className="no-trips">Loading route dataâ€¦</p>
+            : trips.length
+              ? trips.map((trip) => <TripCard key={trip.id} trip={trip} passengers={passengers} onSelectFare={onSelectFare} />)
+              : <p className="no-trips">Timetable issue detected for this route and date.</p>}
+        </div>
+      </div>
+
+      <footer className="booking-footer">
+        <div><span>Lowest fare this week</span><strong>{lowestFare === null ? '—' : money(lowestFare * passengers)}</strong></div>
+        <small>{passengers} Passenger{passengers === 1 ? '' : 's'}</small>
+        <div className="footer-actions">
+          <button type="button" className="book-button" onClick={onChangeSearch}>Change Search</button>
+          <button type="button" className="chat-button">Chat <CircleUserRound size={20} /></button>
+        </div>
+      </footer>
+    </main>
+  )
+}
+
+function BasketSummary({ basket, onRemoveTrip, onChangePassengers, onAddTrip, onContinue }) {
+  const total = basket.reduce((sum, item) => sum + item.fareClass.price * item.passengers, 0)
+
+  return (
+    <main className="basket-page">
+      <div className="basket-shell">
+        <button type="button" className="passenger-back" onClick={onAddTrip}><ChevronLeft size={21} /><span>Continue searching</span></button>
+        <div className="basket-heading">
+          <div><span className="results-eyebrow">YOUR BOOKING</span><h1>Shopping Basket</h1><p>Review your trips and passenger numbers before you continue.</p></div>
+          <strong>{basket.length} trip{basket.length === 1 ? '' : 's'}</strong>
+        </div>
+
+        {basket.length ? <div className="basket-layout">
+          <div className="basket-trip-list">
+            {basket.map((item, index) => (
+              <article className="basket-trip-card" key={item.id}>
+                <div className="basket-trip-card-top">
+                  <span>Trip {index + 1}</span>
+                  <button type="button" className="basket-remove-trip" onClick={() => onRemoveTrip(item.id)} aria-label={`Remove Trip ${index + 1}`}><Trash2 size={17} /> Remove trip</button>
+                </div>
+                <h2>{item.trip.departureCity}<ChevronRight size={18} />{item.trip.arrivalCity}</h2>
+                <p className="basket-trip-meta">{tripDateLabel(item.trip.departureDate)} · Departs {item.trip.departureTime} · {item.fareClass.name}</p>
+                <div className="basket-trip-controls">
+                  <div className="basket-passenger-counter" aria-label={`Passenger count for Trip ${index + 1}`}>
+                    <button type="button" onClick={() => onChangePassengers(item.id, -1)} disabled={item.passengers <= 1} aria-label="Remove one passenger"><Minus size={16} /></button>
+                    <strong>{item.passengers} passenger{item.passengers === 1 ? '' : 's'}</strong>
+                    <button type="button" onClick={() => onChangePassengers(item.id, 1)} aria-label="Add one passenger"><Plus size={16} /></button>
+                  </div>
+                  <div className="basket-trip-price"><span>{money(item.fareClass.price)} × {item.passengers}</span><strong>{money(item.fareClass.price * item.passengers)}</strong></div>
+                </div>
+              </article>
+            ))}
+            <button type="button" className="basket-add-trip" onClick={onAddTrip}><Plus size={18} /> Add another trip</button>
+          </div>
+
+          <aside className="basket-total-card">
+            <h2>Booking total</h2>
+            <p>{basket.reduce((sum, item) => sum + item.passengers, 0)} passenger fares across {basket.length} trip{basket.length === 1 ? '' : 's'}</p>
+            <small className="basket-full-fare-note">Every passenger, including children, is charged the selected fare.</small>
+            <strong>{money(total)}</strong>
+            <button type="button" onClick={onContinue}>Continue to Passenger Details <ChevronRight size={18} /></button>
+          </aside>
+        </div> : <section className="basket-empty">
+          <h2>Your basket is empty</h2>
+          <p>Search for a trip and choose a fare to add it here.</p>
+          <button type="button" onClick={onAddTrip}>Search trips</button>
+        </section>}
+      </div>
+    </main>
+  )
+}
+
+function PassengerDetails({ basket, onBack }) {
+  const [submitted, setSubmitted] = useState(false)
+  const [paymentStep, setPaymentStep] = useState(false)
+  const [addressCopied, setAddressCopied] = useState(false)
+  const [addressCopyStatus, setAddressCopyStatus] = useState('')
+  const [transactionSignature, setTransactionSignature] = useState('')
+  const [receiptSubmitted, setReceiptSubmitted] = useState(false)
+  const passengerFormRef = useRef(null)
+  const savedPassengerForm = useRef(null)
+  if (!basket?.length) return null
+  const tripPassengerCount = (item) => Math.max(1, Number(item.passengers) || 1)
+  const passengerCount = basket.reduce((sum, item) => sum + tripPassengerCount(item), 0)
+  const total = basket.reduce((sum, item) => sum + item.fareClass.price * tripPassengerCount(item), 0)
+  const countries = [
+    ['+27', 'South Africa'], ['+267', 'Botswana'], ['+266', 'Lesotho'],
+    ['+258', 'Mozambique'], ['+264', 'Namibia'], ['+268', 'Eswatini'], ['+263', 'Zimbabwe'],
+  ]
+  const phoneField = (label, name, autoComplete) => (
+    <label className="passenger-field passenger-phone-field" key={name}>
+      <span>{label}</span>
+      <span className="passenger-phone-control">
+        <select aria-label={`${label} country code`} name={`${name}Country`} defaultValue="+27">
+          {countries.map(([code, country]) => <option value={code} key={code}>{code} - {country}</option>)}
+        </select>
+        <span className="phone-divider" aria-hidden="true" />
+        <input name={name} type="tel" autoComplete={autoComplete} inputMode="tel" placeholder="00 000 0000" required />
+      </span>
+    </label>
+  )
+  const copyPurchaser = (event, prefix) => {
+    const form = event.currentTarget.form
+    const values = ['purchaserFirstName', 'purchaserLastName', 'purchaserPhone', 'purchaserPhoneCountry']
+      .map((name) => form.elements.namedItem(name)?.value || '')
+    for (const [suffix, value] of [['FirstName', values[0]], ['LastName', values[1]], ['Phone', values[2]], ['PhoneCountry', values[3]]]) {
+      const field = form.elements.namedItem(`${prefix}${suffix}`)
+      if (field) field.value = value
+    }
+  }
+  const handleSubmit = (event) => {
+    event.preventDefault()
+    savedPassengerForm.current = Object.fromEntries(new FormData(event.currentTarget).entries())
+    setSubmitted(true)
+    setPaymentStep(true)
+  }
+
+  const returnToPassengerDetails = () => {
+    setPaymentStep(false)
+    window.setTimeout(() => {
+      const form = passengerFormRef.current
+      const savedValues = savedPassengerForm.current
+      if (!form || !savedValues) return
+      Array.from(form.elements).forEach((field) => {
+        if (!field.name || !(field.name in savedValues)) return
+        if (field.type === 'radio') field.checked = field.value === savedValues[field.name]
+        else if (field.type === 'checkbox') field.checked = true
+        else field.value = savedValues[field.name]
+      })
+    }, 0)
+  }
+
+  const copyWalletAddress = async () => {
+    try {
+      await navigator.clipboard.writeText(SOLANA_RECEIVING_ADDRESS)
+      setAddressCopied(true)
+      setAddressCopyStatus('Wallet address copied to clipboard.')
+      window.setTimeout(() => setAddressCopied(false), 2200)
+    } catch {
+      setAddressCopied(false)
+      setAddressCopyStatus('Select the wallet address above and copy it.')
+    }
+  }
+
+  if (paymentStep) {
+    return (
+      <main className="passenger-details-page solana-payment-page">
+        <div className="passenger-details-shell">
+          <button type="button" className="passenger-back" onClick={returnToPassengerDetails}><ChevronLeft size={21} /><span>Back to passenger details</span></button>
+          <section className="solana-payment-card" aria-labelledby="solana-payment-title">
+            <div className="solana-payment-heading">
+              <span className="solana-token-mark" aria-hidden="true">◎</span>
+              <div><p>PAYMENT METHOD</p><h1 id="solana-payment-title">Solana (SOL) payment details</h1></div>
+            </div>
+            <p className="solana-payment-intro">Please use the details below to make your payment.</p>
+
+            <div className="solana-payment-facts">
+              <div><span>Cryptocurrency</span><strong>Solana (SOL)</strong></div>
+              <div><span>Network</span><strong>Solana Network</strong></div>
+              <div><span>Booking total</span><strong>{money(total)} <small>ZAR</small></strong></div>
+            </div>
+
+            <div className="solana-amount-note" role="note">
+              Confirm the agreed SOL amount with the booking team before sending. The booking total is shown in rand; a live SOL conversion is not available here.
+            </div>
+
+            <div className="solana-wallet-block">
+              <div className="solana-wallet-copy">
+                <span className="solana-eyebrow">RECEIVING WALLET ADDRESS</span>
+                <code>{SOLANA_RECEIVING_ADDRESS}</code>
+                <button type="button" className="copy-wallet-button" onClick={copyWalletAddress}>
+                  <Copy size={16} /> {addressCopied ? 'Copied' : 'Copy wallet address'}
+                </button>
+                {addressCopyStatus && <span className="solana-copy-status" role="status">{addressCopyStatus}</span>}
+              </div>
+              <figure className="solana-wallet-qr">
+                <img
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodeURIComponent(SOLANA_RECEIVING_ADDRESS)}`}
+                  alt="QR code for the Solana receiving wallet address"
+                  loading="lazy"
+                />
+                <figcaption>Scan to copy the wallet address</figcaption>
+              </figure>
+            </div>
+
+            <section className="solana-instructions" aria-labelledby="solana-instructions-title">
+              <h2 id="solana-instructions-title">How to pay</h2>
+              <ol>
+                <li>Open your crypto exchange or wallet and choose <strong>Send</strong> or <strong>Withdraw</strong>.</li>
+                <li>Select <strong>Solana (SOL)</strong> and the <strong>Solana network</strong>.</li>
+                <li>Paste the receiving address above or scan its QR code.</li>
+                <li>Enter the agreed amount and verify the address and network before confirming.</li>
+                <li>After sending, copy the transaction ID (transaction signature) from your wallet.</li>
+              </ol>
+              <p className="solana-warning"><strong>Important:</strong> Send SOL using only the Solana network. Do not use another blockchain network.</p>
+            </section>
+
+            <form className="solana-receipt-form" onSubmit={(event) => { event.preventDefault(); setReceiptSubmitted(true) }}>
+              <label htmlFor="solana-transaction-signature">Payment receipt number / transaction signature</label>
+              <div className="solana-receipt-row">
+                <input
+                  id="solana-transaction-signature"
+                  type="text"
+                  autoComplete="off"
+                  spellCheck="false"
+                  placeholder="Paste your transaction signature"
+                  value={transactionSignature}
+                  onChange={(event) => { setTransactionSignature(event.target.value); setReceiptSubmitted(false) }}
+                  required
+                />
+                <button type="submit" className="solana-receipt-button">I have paid</button>
+              </div>
+              {receiptSubmitted && <p className="solana-receipt-status" role="status">Reference captured in this session. The payment still needs manual verification before the booking is confirmed.</p>}
+            </form>
+          </section>
+        </div>
+      </main>
+    )
+  }
+
+  return (
+    <main className="passenger-details-page">
+      <div className="passenger-details-shell">
+        <button type="button" className="passenger-back" onClick={onBack} aria-label="Back to trips"><ChevronLeft size={21} /><span>Passenger Details</span></button>
+        <p className="passenger-booking-summary">{basket.length} trip{basket.length === 1 ? '' : 's'} · {passengerCount} passenger fare{passengerCount === 1 ? '' : 's'} · <strong>{money(total)}</strong></p>
+
+        <form className="passenger-details-form" ref={passengerFormRef} onSubmit={handleSubmit}>
+          <section className="passenger-section" aria-labelledby="purchaser-heading">
+            <h2 className="passenger-section-heading" id="purchaser-heading">Purchaser Information</h2>
+            <div className="passenger-section-content">
+              <div className="passenger-fields-grid">
+                <label className="passenger-field"><span>First Name</span><input name="purchaserFirstName" autoComplete="given-name" required /></label>
+                <label className="passenger-field"><span>Last Name</span><input name="purchaserLastName" autoComplete="family-name" required /></label>
+                <label className="passenger-field"><span>Email Address <small>(Optional)</small></span><input name="purchaserEmail" type="email" autoComplete="email" /></label>
+                {phoneField('Cellphone Number', 'purchaserPhone', 'tel-national')}
+              </div>
+            </div>
+          </section>
+
+          <section className="passenger-section" aria-labelledby="emergency-heading">
+            <h2 className="passenger-section-heading" id="emergency-heading">Emergency Contact</h2>
+            <div className="passenger-section-content">
+              <p className="passenger-field-hint">Emergency Contact Number <strong>(NOT one of the travellers)</strong></p>
+              <div className="passenger-fields-grid single-phone-field">
+                {phoneField('Contact Number', 'emergencyPhone', 'tel-national')}
+              </div>
+            </div>
+          </section>
+
+          {basket.map((item, tripIndex) => {
+            const basePassengerCount = Math.max(1, Number(item.passengers) || 1)
+            const tripCount = tripPassengerCount(item)
+            return <div className="passenger-trip-group" key={item.id}>
+            {Array.from({ length: tripCount }, (_, index) => {
+            const prefix = `passenger-${item.id}-${index + 1}`
+            return (
+                <section className="passenger-section passenger-trip-section" aria-labelledby={`passenger-heading-${tripIndex}-${index}`} key={prefix}>
+                <h2 className="passenger-section-heading passenger-trip-heading" id={`passenger-heading-${tripIndex}-${index}`}>
+                  <span>Passenger Information</span><span className="trip-number">Trip {tripIndex + 1}</span>
+                </h2>
+                <div className="passenger-route-strip">
+                  <strong>{item.trip.departureCity}<ChevronRight size={17} />{item.trip.arrivalCity}</strong>
+                  <span>{shortDate(item.trip.departureDate).replace(',', '')} {item.trip.departureDate.slice(0, 4)}</span>
+                </div>
+                <div className="passenger-section-content">
+                  <div className="passenger-subheading">
+                    <h3>Passenger {index + 1} Information</h3>
+                    <button className="copy-purchaser-button" type="button" onClick={(event) => copyPurchaser(event, prefix)}><Copy size={15} /> Copy from Purchaser?</button>
+                  </div>
+                  <div className="passenger-fields-grid">
+                    <label className="passenger-field"><span>Name</span><input name={`${prefix}FirstName`} autoComplete="given-name" required /></label>
+                    <label className="passenger-field"><span>Last Name</span><input name={`${prefix}LastName`} autoComplete="family-name" required /></label>
+                    {phoneField('Contact Number', `${prefix}Phone`, 'tel-national')}
+                    <label className="passenger-field"><span>Passenger Type</span>
+                      <select name={`${prefix}Type`} defaultValue={index >= basePassengerCount ? 'child' : 'adult'}>
+                        <option value="adult">Adult · full fare</option>
+                        <option value="child">Child under 12 · full fare</option>
+                      </select>
+                    </label>
+                  </div>
+                  {tripIndex === 0 && index === 0 && <p className="child-fare-note">Children travel on a paid passenger ticket. The same fare applies; no child discount is available.</p>}
+                  <fieldset className="baby-question">
+                    <legend>Travelling with a Baby on Lap?</legend>
+                    <div className="baby-options">
+                      <label><input type="radio" name={`${prefix}Baby`} value="yes" required /> Yes</label>
+                      <label><input type="radio" name={`${prefix}Baby`} value="no" /> No</label>
+                    </div>
+                    <p>Infant must be under 24 months old. Limited to one per passenger.</p>
+                  </fieldset>
+                </div>
+              </section>
+            )
+          })}
+          </div>
+          })}
+          {submitted && <p className="passenger-submit-message" role="status">Your passenger details are complete.</p>}
+          <footer className="passenger-fixed-footer">
+            <label className="passenger-terms"><input type="checkbox" name="acceptTerms" defaultChecked required /><span>I Accept the <a href="https://www.intercape.co.za/terms-and-conditions/" target="_blank" rel="noreferrer">Terms &amp; Conditions and Exclusion of Liability</a></span></label>
+            <button type="submit" className="passenger-payment-button">Select Payment Method</button>
+          </footer>
+        </form>
+      </div>
+    </main>
+  )
+}
+
+function tripDateLabel(value) {
+  return new Intl.DateTimeFormat('en-ZA', { dateStyle: 'medium' }).format(new Date(`${value}T00:00:00`))
+}
+
+function ContactPage() {
+  const [emailDraftNotice, setEmailDraftNotice] = useState(false)
+
+  const sendEnquiry = (event) => {
+    event.preventDefault()
+    const formData = new FormData(event.currentTarget)
+    const name = formData.get('name')
+    const email = formData.get('email')
+    const phone = formData.get('phone')
+    const message = formData.get('message')
+    const subject = `Website enquiry from ${name}`
+    const body = `Name: ${name}\nEmail: ${email}\nPhone: ${phone}\n\nMessage:\n${message}`
+    window.location.href = `mailto:info@intercape.co.za?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+    setEmailDraftNotice(true)
+  }
+
+  return (
+    <main className="contact-page">
+      <section className="contact-intro">
+        <h1>CONTACT US</h1>
+        <p>If you need support with the booking process, call our 24-Hour Call Centre at <a href="tel:+27213804400">+27 21 380 4400</a></p>
+        <div className="contact-safety-note">
+          <strong>Please note</strong>
+          <span>Only use the phone numbers on this website to contact us.</span>
+          <span>Do not use numbers from Google.</span>
+        </div>
+      </section>
+
+      <section className="contact-cards" aria-label="Contact details">
+        <article className="contact-card office">
+          <h2>Visit our office</h2>
+          <p>Corner of Staal &amp; Research Roads,<br />Pretoria West, South Africa</p>
+        </article>
+        <article className="contact-card call-centre">
+          <h2>24-Hour Call Centre</h2>
+          <a href="tel:+27213804400">+27 (0) 21 380 4400</a>
+          <a href="https://wa.me/27213804400">WhatsApp</a>
+        </article>
+        <article className="contact-card mail-us">
+          <h2>Mail us</h2>
+          <a href="mailto:info@intercape.co.za">info@intercape.co.za</a>
+        </article>
+      </section>
+
+      <section className="contact-form-section">
+        <p className="contact-form-intro">If you have any questions about the services we provide, simply fill in the form below. We try and respond to all queries and comments within 24 hours.</p>
+        <form className="contact-form" onSubmit={sendEnquiry}>
+          <h2>Send us a message</h2>
+          <div className="contact-form-grid">
+            <label>
+              Name
+              <input name="name" type="text" autoComplete="name" required />
+            </label>
+            <label>
+              Email address
+              <input name="email" type="email" autoComplete="email" required />
+            </label>
+            <label>
+              Phone number
+              <input name="phone" type="tel" autoComplete="tel" required />
+            </label>
+            <label className="contact-message-field">
+              Message
+              <textarea name="message" rows="5" required />
+            </label>
+          </div>
+          <button type="submit">Send enquiry</button>
+          {emailDraftNotice && <p className="contact-email-notice">Your email app should open with this enquiry. If it doesnâ€™t, email info@intercape.co.za.</p>}
+        </form>
+      </section>
+    </main>
+  )
+}
+
+function TicketsPage() {
+  const [lookupMessage, setLookupMessage] = useState('')
+
+  const lookUpTicket = (event) => {
+    event.preventDefault()
+    setLookupMessage('Ticket lookup is not connected yet. No information has been sent or stored. Please contact our 24-hour call centre for help.')
+  }
+
+  return (
+    <main className="account-page tickets-page">
+      <section className="account-hero tickets-hero">
+        <div className="account-hero-copy">
+          <span className="account-eyebrow">YOUR JOURNEY, ALL IN ONE PLACE</span>
+          <h1>My Tickets</h1>
+          <p>Find your booking with the details used when your ticket was created.</p>
+        </div>
+        <div className="ticket-illustration" aria-hidden="true">
+          <div className="ticket-illustration-top"><Ticket size={30} /><span>INTERCAPE</span></div>
+          <div className="ticket-illustration-route"><strong>JNB</strong><span>â”€â”€â”€â”€â”€â”€â”€â”€â€º</span><strong>CPT</strong></div>
+          <div className="ticket-illustration-lines"><i /><i /><i /></div>
+          <span className="ticket-illustration-stamp">YOUR TICKET</span>
+        </div>
+      </section>
+
+      <section className="ticket-lookup-section">
+        <form className="ticket-lookup-card" onSubmit={lookUpTicket}>
+          <span className="account-card-icon"><Ticket size={23} /></span>
+          <h2>Look up your ticket</h2>
+          <p>Enter your booking details to find your ticket.</p>
+          <div className="account-form-fields">
+            <label>
+              Full name
+              <input name="name" type="text" autoComplete="name" placeholder="Name on the booking" required />
+            </label>
+            <label>
+              Mobile number
+              <input name="phone" type="tel" autoComplete="tel" placeholder="+27 00 000 0000" required />
+            </label>
+            <label>
+              ID or passport number
+              <input name="identity" type="text" autoComplete="off" placeholder="ID or passport number" required />
+            </label>
+          </div>
+          <button type="submit" className="account-primary-button">Find my ticket <ChevronRight size={18} /></button>
+          {lookupMessage && <p className="account-status-message" role="status">{lookupMessage}</p>}
+          <p className="account-privacy-note">Your details are not sent or saved while ticket lookup is being connected.</p>
+        </form>
+        <aside className="ticket-help-card">
+          <span className="ticket-help-icon"><Headset size={25} /></span>
+          <h2>Need a hand?</h2>
+          <p>Our team can help you with a booking or ticket question.</p>
+          <a href="tel:+27213804400">Call +27 (0) 21 380 4400</a>
+        </aside>
+      </section>
+    </main>
+  )
+}
+
+function ProfilePage() {
+  const [phone, setPhone] = useState('')
+  const [isSending, setIsSending] = useState(false)
+  const [statusMessage, setStatusMessage] = useState('')
+  const requestTimer = useRef(null)
+
+  useEffect(() => () => window.clearTimeout(requestTimer.current), [])
+
+  const requestCode = (event) => {
+    event.preventDefault()
+    setIsSending(true)
+    setStatusMessage('')
+    requestTimer.current = window.setTimeout(() => {
+      setIsSending(false)
+      setStatusMessage('OTP could not be sent. Profile verification is not connected yet, so no SMS was sent and your number was not saved.')
+    }, 1100)
+  }
+
+  return (
+    <main className="account-page profile-page">
+      <section className="account-hero profile-hero">
+        <div className="account-hero-copy">
+          <span className="account-eyebrow">YOUR TRAVEL, MADE EASIER</span>
+          <h1>Create a profile with us</h1>
+          <p>Keep your journeys together and make it easier to track your travel.</p>
+        </div>
+        <div className="profile-hero-art" aria-hidden="true">
+          <CircleUserRound size={104} strokeWidth={1.2} />
+          <span><Ticket size={21} /> Your trips, in one place</span>
+          <span><MessageCircle size={21} /> Help when you need it</span>
+        </div>
+      </section>
+
+      <section className="profile-create-section">
+        <div className="profile-benefits">
+          <h2>A better way to travel</h2>
+          <p>Create a profile to make travel management simpler.</p>
+          <ul>
+            <li><Ticket size={19} /> Keep your ticket details together</li>
+            <li><Route size={19} /> Track your travel in one place</li>
+            <li><Headset size={19} /> Reach support when you need help</li>
+          </ul>
+        </div>
+
+        <form className="profile-create-card" onSubmit={requestCode}>
+          <span className="account-card-icon"><CircleUserRound size={24} /></span>
+          <h2>Create your profile</h2>
+          <p>Enter your mobile number to get started.</p>
+          <label>
+            Mobile number
+            <input
+              name="phone"
+              type="tel"
+              autoComplete="tel"
+              inputMode="tel"
+              placeholder="+27 00 000 0000"
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+              required
+            />
+          </label>
+          <button type="submit" className="account-primary-button" disabled={isSending}>
+            {isSending ? <><LoaderCircle className="account-loader" size={18} /> Sending codeâ€¦</> : <>Send verification code <ChevronRight size={18} /></>}
+          </button>
+          {statusMessage && <p className="account-status-message" role="alert">{statusMessage}</p>}
+          <p className="account-privacy-note">Phone verification is a preview. Your number is not sent or stored.</p>
+        </form>
+      </section>
+    </main>
+  )
+}
+
+function WhatsAppWidget() {
+  return (
+    <a className="whatsapp-widget" href={WHATSAPP_URL} target="_blank" rel="noreferrer" aria-label="Chat with Intercape on WhatsApp">
+      <MessageCircle size={25} />
+      <span>Chat with us on WhatsApp</span>
+    </a>
+  )
+}
+
+export default function App() {
+  const [screen, setScreen] = useState('home')
+  const [selectedFleet, setSelectedFleet] = useState('sleepliner')
+  const [fleetMenuOpen, setFleetMenuOpen] = useState(false)
+  const pendingSearchScroll = useRef(false)
+  const [search, setSearch] = useState({
+    tripType: 'One Way',
+    passengers: 1,
+    from: '',
+    to: '',
+    date: today,
+  })
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [sort, setSort] = useState('cheapest')
+  const [basket, setBasket] = useState([])
+  const cities = useRouteStore((state) => state.cities)
+  const trips = useRouteStore((state) => state.trips)
+  const dayStrip = useRouteStore((state) => state.dayStrip)
+  const routeError = useRouteStore((state) => state.error)
+  const tripLoading = useRouteStore((state) => state.tripLoading)
+  const loadCatalog = useRouteStore((state) => state.loadCatalog)
+  const loadTrips = useRouteStore((state) => state.loadTrips)
+
+  useEffect(() => {
+    loadCatalog().catch((error) => console.error('Unable to load local route data.', error))
+  }, [loadCatalog])
+
+  useEffect(() => {
+    loadTrips(search.from, search.to, search.date, sort).catch((error) => {
+      console.error('Unable to load trips for this search.', error)
+    })
+  }, [loadTrips, search.from, search.to, search.date, sort])
+
+  useEffect(() => {
+    if (screen === 'home' && pendingSearchScroll.current) {
+      const searchPanel = document.getElementById('route-search')
+      if (searchPanel) {
+        searchPanel.scrollIntoView({
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+          block: 'center',
+        })
+        pendingSearchScroll.current = false
+        return
+      }
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' })
+  }, [screen])
+
+  const runSearch = (nextSearch) => {
+    setSearch(nextSearch)
+    setSort('cheapest')
+    setScreen('results')
+  }
+
+  const continueBooking = (trip, fareClass) => {
+    const id = `basket-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    setBasket((current) => [...current, { id, trip, fareClass, passengers: search.passengers }])
+    setScreen('basket')
+  }
+
+  const changeBasketPassengers = (itemId, change) => {
+    setBasket((current) => current.map((item) => item.id === itemId
+      ? { ...item, passengers: Math.max(1, Math.min(9, item.passengers + change)) }
+      : item))
+  }
+
+  const goToSearch = () => {
+    setScreen('home')
+    pendingSearchScroll.current = true
+    setFleetMenuOpen(false)
+    setMenuOpen(false)
+  }
+
+  const chooseFleet = (fleetId) => {
+    setSelectedFleet(fleetId)
+    setScreen('fleet')
+    setFleetMenuOpen(false)
+    setMenuOpen(false)
+  }
+
+  return (
+    <div className="app">
+      <Header
+        screen={screen}
+        onMenu={() => setMenuOpen(true)}
+        onBook={goToSearch}
+        onProfile={() => setScreen('profile')}
+        onLoyalty={() => setScreen('loyalty')}
+        onServices={() => setScreen('services')}
+        onContact={() => setScreen('contact')}
+        onFleetMenu={setFleetMenuOpen}
+        onSelectFleet={chooseFleet}
+        fleetMenuOpen={fleetMenuOpen}
+      />
+      {screen === 'home'
+        ? <Home
+          onSearch={runSearch}
+          onSale={() => chooseFleet('for-sale')}
+          cities={cities}
+        />
+        : screen === 'results'
+          ? <Results
+            search={search}
+            onChangeSearch={() => setScreen('home')}
+            onSelectDate={(date) => setSearch((current) => ({ ...current, date }))}
+            trips={trips}
+            dayStrip={dayStrip}
+            cities={cities}
+            routeError={routeError}
+            tripLoading={tripLoading}
+            sort={sort}
+            onSort={setSort}
+            onSelectFare={continueBooking}
+            onViewBasket={() => setScreen('basket')}
+            basketCount={basket.length}
+          />
+          : screen === 'basket'
+            ? <BasketSummary
+              basket={basket}
+              onRemoveTrip={(itemId) => setBasket((current) => current.filter((item) => item.id !== itemId))}
+              onChangePassengers={changeBasketPassengers}
+              onAddTrip={goToSearch}
+              onContinue={() => setScreen('booking')}
+            />
+          : screen === 'booking'
+            ? <PassengerDetails basket={basket} onBack={() => setScreen('basket')} />
+          : screen === 'loyalty'
+            ? <LoyaltyPage />
+            : screen === 'services'
+              ? <ServicesPage onFindOutMore={goToSearch} />
+              : screen === 'contact'
+                ? <ContactPage />
+                : screen === 'tickets'
+                  ? <TicketsPage />
+                  : screen === 'profile'
+                    ? <ProfilePage />
+                    : <FleetDetailPage selectedFleet={selectedFleet} onSelectFleet={setSelectedFleet} onBook={goToSearch} />}
+      <PartnerFooter />
+      {screen !== 'results' && screen !== 'basket' && screen !== 'booking' && (
+        <BottomNav
+          currentScreen={screen}
+          onBook={() => setScreen('home')}
+          onTickets={() => setScreen('tickets')}
+          onProfile={() => setScreen('profile')}
+        />
+      )}
+      {menuOpen && (
+        <div className="menu-overlay" onClick={() => setMenuOpen(false)}>
+          <aside className="menu-drawer" onClick={(event) => event.stopPropagation()}>
+            <button type="button" className="menu-close" aria-label="Close menu" onClick={() => setMenuOpen(false)}><X /></button>
+            <Logo />
+            <nav>
+              <button type="button" onClick={goToSearch}>Book Now</button>
+              <button type="button" onClick={() => { setScreen('loyalty'); setMenuOpen(false) }}>Loyalty Programme</button>
+              <button type="button" onClick={() => { setScreen('services'); setMenuOpen(false) }}>Services</button>
+              <button type="button" onClick={() => { setScreen('fleet'); setMenuOpen(false) }}>Our Fleet</button>
+              <button type="button" onClick={() => { setScreen('contact'); setMenuOpen(false) }}>Contact Us</button>
+            </nav>
+          </aside>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function BottomNav({ onBook, onTickets, onProfile, currentScreen }) {
+  return (
+    <nav className="bottom-nav" aria-label="Account navigation">
+      <button type="button" className={currentScreen === 'home' ? 'active' : ''} onClick={onBook}><Ticket size={20} /><span>Book Now</span></button>
+      <button type="button" className={currentScreen === 'tickets' ? 'active' : ''} onClick={onTickets}><Ticket size={20} /><span>My Tickets</span></button>
+      <button type="button" className={currentScreen === 'profile' ? 'active' : ''} onClick={onProfile}><UserRound size={20} /><span>Profile</span></button>
+      <a href={WHATSAPP_URL} target="_blank" rel="noreferrer"><MessageCircle size={20} /><span>Live Chat</span></a>
+    </nav>
+  )
+}
+

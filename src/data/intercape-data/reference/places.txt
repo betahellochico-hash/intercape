@@ -1,0 +1,348 @@
+1. Aberdeen
+2. Adelaide
+3. Aggeneys
+4. Albertinia
+5. Alice
+6. Aliwal North
+7. Amanzimtoti
+8. Amersfoort
+9. Arandis
+10. Ashton
+11. Balfour
+12. Ballito
+13. Barkly West
+14. Bathurst
+15. Beaufort West
+16. Bedford
+17. Bela-Bela
+18. Bellville
+19. Benoni
+20. Bethal
+21. Bethlehem
+22. Bezuidenhout Valley
+23. Bizana
+24. Bloemfontein
+25. Bloemhof
+26. Boksburg
+27. Bothaville
+28. Botshabelo
+29. Brakpan
+30. Brandfort
+31. Britstown
+32. Bronkhorstspruit
+33. Buffeljagsrivier
+34. Bulawayo
+35. Bushbuckridge
+36. Butterworth
+37. Caledon
+38. Calvinia
+39. Cape Town
+40. Cape Town Airport
+41. Carnarvon
+42. Cathcart
+43. Cedarville
+44. Christiana
+45. Clanwilliam
+46. Clocolan
+47. Cofimvaba
+48. Colchester
+49. Colesberg
+50. Coligny
+51. Cookhouse
+52. Cradock
+53. Danielskuil
+54. De Aar
+55. De Doorns
+56. De Rust
+57. Delmas
+58. Devon
+59. Dikgale
+60. Dimbaza
+61. Dundee
+62. Durban
+63. Durban Beach
+64. East London
+65. East London Depot
+66. East London Station
+67. Eenhana
+68. Elim
+69. Empangeni
+70. Engcobo
+71. Ermelo
+72. Estcourt
+73. Evander
+74. Ficksburg
+75. Flagstaff
+76. Fort Beaufort
+77. Gaborone
+78. George
+79. George Station
+80. Gibeon
+81. Giyani
+82. Graaff-Reinet
+83. Grabouw
+84. Grahamstown (Makhanda)
+85. Gravelotte
+86. Grunau
+87. Groblershoop
+88. Groot Brakrivier
+89. Groot Marico
+90. Grootfontein
+91. Gwanda
+92. Gweru
+93. Hanover
+94. Harare
+95. Harding
+96. Harrismith
+97. Hartbeesfontein
+98. Heilbron
+99. Hendrina
+100. Henties Bay
+101. Hluhluwe
+102. Hoedspruit
+103. Hopetown
+104. Humansdorp
+105. Idutywa
+106. Ixopo
+107. Jamestown
+108. Jan Kempdorp
+109. Jansenville
+110. Jeffreys Bay
+111. Johannesburg
+112. Kadoma
+113. Kakamas
+114. Karasburg
+115. Karibib
+116. Kasane
+117. Katembe
+118. Katima Mulilo
+119. Keetmanshoop
+120. Kei Bridge
+121. Kestell
+122. Kimberley
+123. Kimberley CBD
+124. Kimberley Shell
+125. King William's Town (Qonce)
+126. Klerksdorp
+127. Knysna
+128. Kokstad
+129. Komatipoort
+130. Kongola
+131. Kosi Bay
+132. Krugersdorp
+133. Kuruman
+134. Kwekwe
+135. Ladybrand
+136. Ladysmith
+137. Leandra
+138. Lephalale
+139. Lenasia
+140. Lenasia Grasmere
+141. Lenasia South
+142. Letsitele
+143. Lichtenburg
+144. Livingstone
+145. Lohatla
+146. Long Beach
+147. Louis Trichardt
+148. Lüderitz
+149. Machado
+150. Mahikeng
+151. Mahikeng Mall
+152. Mahikeng South
+153. Malamulele
+154. Malelane
+155. Malmesbury
+156. Mamaila
+157. Manguzi
+158. Maputo
+159. Maputo Trop
+160. Margate
+161. Mariental
+162. Masvingo
+163. Matatiele
+164. Matatiele Depot
+165. Matoks
+166. Matola
+167. McBride Village
+168. Mdantsane
+169. Mica
+170. Middelburg (Eastern Cape)
+171. Middelburg (Mpumalanga)
+172. Middelburg Mall
+173. Middeldrift
+174. Midrand
+175. Modderivier
+176. Modimolle
+177. Modjadjiskloof
+178. Moketsi
+179. Mokopane
+180. Mookgophong
+181. Mooirivier
+182. Moorreesburg
+183. Mossel Bay
+184. Mount Ayliff
+185. Mount Edgecombe
+186. Mount Frere
+187. Mthatha
+188. Mthatha Station
+189. Mururani
+190. Musina
+191. Namibia Border A (Ariamsvlei)
+192. Namibia Border B (Noordoewer)
+193. Nelspruit (Mbombela)
+194. Nelspruit Evening
+195. Newcastle
+196. Ngodwana
+197. Ngoma Border
+198. Nqamakwe
+199. Newport
+200. OR Tambo Airport
+201. Ogongo Campus
+202. Ogongo Puma
+203. Okahandja
+204. Okahao
+205. Okahao Shell
+206. Okatana
+207. Olifantshoek
+208. Omafo
+209. Omaruru
+210. Ombalantu
+211. Omuthiya
+212. Onamulunga
+213. Onangali
+214. Onankali
+215. Ondangwa
+216. Ondobe
+217. Ongwediva
+218. Onuno
+219. Onyaanya
+220. Oranjemund
+221. Orkney
+222. Oshakati
+223. Oshakati Open Market
+224. Oshikango
+225. Oshikuku
+226. Oshivelo
+227. Otavi
+228. Otjiwarongo
+229. Otosdal
+230. Oudtshoorn
+231. Outapi
+232. Paarl
+233. Paris (Parys)
+234. Paterson
+235. Parow
+236. Peddie
+237. Perdekop
+238. Petrus Steyn
+239. Petrusburg
+240. Phalaborwa
+241. Phalaborwa Engen
+242. Phalaborwa Police Station
+243. Pietermaritzburg
+244. Piketberg
+245. Pinetown
+246. Plettenberg Bay
+247. Pofadder
+248. Polokwane
+249. Polokwane Mall
+250. Polokwane Savannah
+251. Ponta do Ouro
+252. Port Edward
+253. Port Elizabeth (Gqeberha)
+254. Port Elizabeth Cape
+255. Port Shepstone
+256. Port St Johns
+257. Postmasburg
+258. Pretoria (Tshwane)
+259. Prince Albert
+260. Queenstown (Komani)
+261. Queenstown Office
+262. Qumbu
+263. Reddersburg
+264. Rehoboth
+265. Reitz
+266. Richards Bay
+267. Richmond (KwaZulu-Natal)
+268. Richmond (Northern Cape)
+269. Riversdale
+270. Robertson
+271. Rosh Pinah
+272. Rosh Pinah Bus Stop
+273. Rockville
+274. Rundu Engen Truck Stop
+275. Rundu Intercape Office
+276. Rustenburg
+277. Sasolburg
+278. Secunda
+279. Sedgefield
+280. Senekal
+281. Seymour
+282. Shelly Beach
+283. Sibasa
+284. Smithfield
+285. Somerset East
+286. Somerset West
+287. Soweto
+288. Soweto Market
+289. Springbok
+290. Springfontein
+291. Springs
+292. Standerton
+293. Stanger
+294. Steinkopf
+295. Stella
+296. Stellenbosch
+297. Stilbaai
+298. Stilfontein
+299. Storms River
+300. Strand
+301. Swakopmund
+302. Swakopmund Intercape
+303. Swartruggens
+304. Swellendam
+305. Swinburne
+306. Tarkastad
+307. Theunissen
+308. Three Sisters
+309. Touws River
+310. Trompsburg
+311. Tsumeb
+312. Tsomo
+313. Tzaneen
+314. Tshakhuma
+315. Uitenhage (Kariega)
+316. Umgababa
+317. Umzimkhulu
+318. Upington
+319. Usakos
+320. Vanderbijlpark
+321. Vanrhynsdorp
+322. Ventersburg
+323. Ventersdorp
+324. Vereeniging
+325. Victoria Falls Border
+326. Victoria West
+327. Virginia
+328. Volksrust
+329. Vosburg
+330. Vredefort
+331. Vryburg
+332. Vryheid
+333. Walvis Bay
+334. Walvis Bay Puma
+335. Walvis Bay Shell
+336. Warden
+337. Warrenton
+338. Welkom
+339. White River
+340. Wild Coast
+341. Willowmore
+342. Winburg
+343. Windhoek (WHK)
+344. Witbank (Emalahleni)
+345. Wolmaransstad
+346. Worcester
+347. Zakariya Park
+348. Zeerust

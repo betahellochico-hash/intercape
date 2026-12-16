@@ -1,0 +1,410 @@
+/*
+ * dataStore.js — the ONLY place the app reads trip data from.
+ *
+ * Files live in /public/data (served as /data/...). Nothing is fetched until
+ * it is needed, and everything is cached in memory:
+ *
+ *   loadCore()                       -> small reference files, loaded once
+ *   searchCities(text)               -> city picker (matches aliases: "Gqeberha")
+ *   getDestinations(originId)        -> cities you can travel to from origin
+ *   getDayStrip(o, d, startDate, n)  -> [{ date, count, lowestFare }] for the date strip
+ *   searchTrips({ originId, destinationId, date, sort })
+ *                                    -> trips shaped for <TripCard trip={...} />
+ *
+ * Each origin->destination pair is its own file (/data/trips/<o>__<d>.json,
+ * about 5-55 KB), so a search downloads one small file, never the whole set.
+ */
+
+const BASE = '/data'
+
+// Which price the collapsed card shows after "Select From":
+//   'lowest'   -> cheapest fare class (usually Saver)
+//   'fullFlexi'-> the top fare class
+const FROM_PRICE = 'lowest'
+
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const TONES = { fullFlexi: 'purple', flexi: 'blue', saver: 'pink' }
+
+let corePromise = null
+const pairCache = new Map()
+
+async function getJson(path, version) {
+  const url = `${BASE}/${path}${version ? `?v=${version}` : ''}`
+  const res = await fetch(url)
+  if (!res.ok) throw new Error(`Could not load ${url} (${res.status})`)
+  return res.json()
+}
+
+/** Loads manifest + reference files once. Everything else builds on this. */
+export function loadCore() {
+  if (!corePromise) {
+    corePromise = (async () => {
+      const manifest = await getJson('manifest.json')
+      const v = manifest.dataVersion // cache-busting: changes whenever the data changes
+      const [cities, stations, operators, fares, routes, searchIndex, gaps] = await Promise.all([
+        getJson('cities.json', v), getJson('stations.json', v), getJson('operators.json', v),
+        getJson('fares.json', v), getJson('routes.json', v), getJson('search-index.json', v), getJson('gaps.json', v),
+      ])
+      const byId = (list) => new Map(list.map((x) => [x.id, x]))
+      return {
+        manifest,
+        cities: byId(cities.cities),
+        stations: byId(stations.stations),
+        operators: byId(operators.operators),
+        fares: byId(fares.fares),
+        routes: byId(routes.routes),
+        pairs: byId(searchIndex.pairs),
+        destinationsFrom: searchIndex.destinationsFrom,
+        gaps: byId(gaps.gaps.map((gap) => ({ ...gap, id: `${gap.originId}__${gap.destinationId}` }))),
+      }
+    })().catch((error) => { corePromise = null; throw error })
+  }
+  return corePromise
+}
+
+const normalise = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ')
+
+/** Type-ahead for city inputs. Only cities that actually have trips. */
+export async function searchCities(text, { originId = null, includeUnavailable = false } = {}) {
+  const core = await loadCore()
+  const q = normalise(text)
+  const allowed = originId ? new Set(core.destinationsFrom[originId] || []) : null
+  const popularity = new Map()
+  for (const pair of core.pairs.values()) {
+    popularity.set(pair.originId, (popularity.get(pair.originId) || 0) + pair.tripCount)
+    popularity.set(pair.destinationId, (popularity.get(pair.destinationId) || 0) + pair.tripCount)
+  }
+  return [...core.cities.values()]
+    .filter((c) => (includeUnavailable || c.hasTrips) && (!allowed || allowed.has(c.id)))
+    .filter((c) => !q || [c.name, ...c.aliases].some((n) => normalise(n).includes(q)))
+    .sort((a, b) => (popularity.get(b.id) || 0) - (popularity.get(a.id) || 0) || a.name.localeCompare(b.name))
+}
+
+/** Resolve a name or alias ("Gqeberha") to a city id, or null. */
+export async function resolveCity(name) {
+  const core = await loadCore()
+  const q = normalise(name)
+  for (const c of core.cities.values()) {
+    if ([c.name, ...c.aliases].some((n) => normalise(n) === q)) return c.id
+  }
+  return null
+}
+
+export async function getDestinations(originId) {
+  const core = await loadCore()
+  return (core.destinationsFrom[originId] || []).map((id) => core.cities.get(id))
+}
+
+/** All known places with service coverage and route-line details for a departure city. */
+export async function getRouteOptions(originId) {
+  const core = await loadCore()
+  const origin = core.cities.get(originId)
+  const normaliseName = (value) => normalise(value || '').replace(/\s+/g, ' ')
+  const originNames = new Set([origin?.name, ...(origin?.aliases || [])].map(normaliseName))
+  return [...core.cities.values()]
+    .filter((city) => city.id !== originId)
+    .map((city) => {
+      const id = `${originId}__${city.id}`
+      const pair = core.pairs.get(id)
+      const gap = core.gaps.get(id)
+      const destinationNames = new Set([city.name, ...(city.aliases || [])].map(normaliseName))
+      const listedRoutes = [...core.routes.values()].filter((route) => (
+        originNames.has(normaliseName(route.lineOrigin)) && destinationNames.has(normaliseName(route.lineDestination))
+      ))
+      const routeIds = [...new Set([...(pair?.routeIds ?? []), ...listedRoutes.map((route) => route.id)])]
+      return {
+        ...city,
+        serviceStatus: pair ? 'available' : listedRoutes.length ? 'route-listed-no-timetable' : gap ? 'no-trips' : 'not-listed',
+        routeCount: routeIds.length,
+        routeNames: routeIds.map((routeId) => core.routes.get(routeId)?.lineName).filter(Boolean),
+        routeLines: routeIds.map((routeId) => core.routes.get(routeId)).filter(Boolean).map((route) => ({
+          id: route.id,
+          name: route.lineName,
+          serviceTier: route.serviceTier,
+          via: route.via,
+          fareProfile: route.fareProfilesByPair?.[id] ?? null,
+        })),
+      }
+    })
+    .sort((left, right) => (right.tripCount || 0) - (left.tripCount || 0) || left.name.localeCompare(right.name))
+}
+
+async function loadPair(originId, destinationId) {
+  const core = await loadCore()
+  const pair = core.pairs.get(`${originId}__${destinationId}`)
+  if (!pair) return null
+  if (!pairCache.has(pair.id)) {
+    pairCache.set(pair.id, getJson(pair.file, core.manifest.dataVersion))
+  }
+  return pairCache.get(pair.id)
+}
+
+/** Lowest fare per day for the date strip. Days with no trips get null. */
+export async function getDayStrip(originId, destinationId, startDate, days = 7) {
+  const core = await loadCore()
+  const pair = core.pairs.get(`${originId}__${destinationId}`)
+  const generated = !pair || pair.lowestFare == null
+  const out = []
+  for (let i = 0; i < days; i += 1) {
+    const date = addDays(startDate, i)
+    const referenceDate = pair ? getReferenceDate(pair, date) : null
+    const day = pair?.dates[date] ?? pair?.dates[referenceDate]
+    out.push({ date, count: day?.count ?? (generated ? 1 : 0), lowestFare: day?.lowestFare ?? (generated ? estimateJourney(core, originId, destinationId)?.price ?? null : null) })
+  }
+  return out
+}
+
+/** Main search. `date` is 'YYYY-MM-DD'. sort: 'cheapest' | 'earliest' | 'latest'. */
+export async function searchTrips({ originId, destinationId, date, sort = 'earliest' }) {
+  const core = await loadCore()
+  const file = await loadPair(originId, destinationId)
+  if (!file) return generatedJourney(core, originId, destinationId, date)
+  const exactTrips = file.trips.filter((trip) => trip.departureAt.startsWith(date))
+  const availableDates = new Set(file.trips.map((trip) => trip.departureAt.slice(0, 10)))
+  const referenceDate = exactTrips.length
+    ? date
+    : getReferenceDate(core.pairs.get(file.pairId), date, availableDates)
+  const trips = file.trips
+    .filter((trip) => trip.departureAt.startsWith(referenceDate))
+    .map((trip) => toCardTrip(
+      referenceDate === date ? trip : shiftTripToDate(trip, date),
+      file,
+      core,
+    ))
+  const pricedTrips = trips.filter((trip) => trip.available)
+  if (!pricedTrips.length) return generatedJourney(core, originId, destinationId, date)
+  const by = {
+    cheapest: (a, b) => (a.price ?? Infinity) - (b.price ?? Infinity),
+    earliest: (a, b) => a.sortKey.localeCompare(b.sortKey),
+    latest: (a, b) => b.sortKey.localeCompare(a.sortKey),
+  }
+  return pricedTrips.sort(by[sort] || by.earliest)
+}
+
+// Build a stable, bookable demo itinerary from the published route-line network
+// when the source files have no exact dated record for the selected locations.
+function generatedJourney(core, originId, destinationId, date) {
+  const origin = cityForId(core, originId)
+  const destination = cityForId(core, destinationId)
+  if (!origin || !destination || originId === destinationId) return []
+  const path = findRoutePath(core, origin, destination)
+  const route = path[0]?.route || [...core.routes.values()][0]
+  const price = Math.max(180, Math.round(path.reduce((sum, segment) => sum + segment.price, 0) / 10) * 10)
+  const durationMin = Math.max(90, path.reduce((sum, segment) => sum + segment.durationMin, 0))
+  const depClock = '08:00'
+  const departure = new Date(`${date}T${depClock}:00`)
+  const arrival = new Date(departure.getTime() + durationMin * 60000)
+  const arrivalDate = `${arrival.getFullYear()}-${String(arrival.getMonth() + 1).padStart(2, '0')}-${String(arrival.getDate()).padStart(2, '0')}`
+  const arrivalClock = `${String(arrival.getHours()).padStart(2, '0')}:${String(arrival.getMinutes()).padStart(2, '0')}`
+  const operator = core.operators.get(route.operatorId)
+  const makeFare = (id, factor) => ({ id, name: core.fares.get(id)?.label || id, tone: TONES[id], price: Math.round(price * factor / 10) * 10 })
+  return [{
+    id: `generated-${originId}-${destinationId}-${date}`, sortKey: `${date}T${depClock}`,
+    departureCity: origin.name, arrivalCity: destination.name,
+    departureStop: core.stations.get(origin.stationId)?.address || `Estimated pickup area in ${origin.name}`,
+    arrivalStop: core.stations.get(destination.stationId)?.address || `Estimated drop-off area in ${destination.name}`,
+    departureDate: date, arrivalDate, departureTime: depClock, arrivalTime: arrivalClock,
+    departureDayLabel: dayLabel(date), arrivalDayLabel: dayLabel(arrivalDate),
+    routeType: new Set(path.map((segment) => segment.route.id)).size > 1 ? 'INDIRECT ROUTE' : 'DIRECT ROUTE',
+    routeDescription: path.length && !path.some((segment) => segment.generated)
+      ? [...new Map(path.map((segment) => [segment.route.id, segment.route.lineName])).values()].join(' · ')
+      : `${origin.name} to ${destination.name}`,
+    coach: operator?.name || 'Intercape Coach', duration: `${Math.floor(durationMin / 60)}h ${durationMin % 60}m`,
+    available: true, estimated: true, availabilityLabel: '', price,
+    fareClasses: [makeFare('fullFlexi', 1.22), makeFare('flexi', 1.1), makeFare('saver', 1)],
+    legs: [], busFeatures: [],
+  }]
+}
+
+function estimateJourney(core, originId, destinationId) {
+  const path = findRoutePath(core, cityForId(core, originId), cityForId(core, destinationId))
+  return { price: Math.max(180, Math.round(path.reduce((sum, segment) => sum + segment.price, 0) / 10) * 10) }
+}
+
+function cityForId(core, id) {
+  const known = core.cities.get(id)
+  if (known || !id?.startsWith('custom:')) return known
+  let name
+  try { name = decodeURIComponent(id.slice(7)) } catch { name = id.slice(7) }
+  return { id, name, aliases: [], stationId: null }
+}
+
+function findRoutePath(core, origin, destination) {
+  if (!origin || !destination) return []
+  const cityByName = new Map()
+  for (const city of core.cities.values()) for (const name of [city.name, ...city.aliases]) cityByName.set(normalise(name), city.id)
+  const graph = new Map()
+  const observedFares = [...core.pairs.values()].map((pair) => pair.lowestFare).filter(Number.isFinite)
+  const observedDurations = [...core.pairs.values()]
+    .filter((pair) => Number.isFinite(pair.durationMin?.min) && Number.isFinite(pair.durationMin?.max))
+    .map((pair) => (pair.durationMin.min + pair.durationMin.max) / 2)
+  const networkFare = medianNumber(observedFares) || 420
+  const networkDuration = medianNumber(observedDurations) || 360
+  const connect = (from, to, route, stops, segmentIndex) => {
+    if (!graph.has(from)) graph.set(from, [])
+    const fareProfiles = route.fareProfilesByPair || {}
+    const durationProfiles = route.durationProfilesByPair || {}
+    const applicable = Object.entries(fareProfiles).flatMap(([pairId, fareProfile]) => {
+      const [pairOrigin, pairDestination] = pairId.split('__')
+      const start = stops.indexOf(pairOrigin)
+      const end = stops.indexOf(pairDestination)
+      if (start < 0 || end < 0 || start === end) return []
+      const low = Math.min(start, end)
+      const high = Math.max(start, end)
+      if (low > segmentIndex || high < segmentIndex + 1) return []
+      const span = high - low
+      return [{
+        span,
+        count: fareProfile.sampleCount || 0,
+        fare: fareProfile.medianByClass?.saver,
+        duration: durationProfiles[pairId]?.medianMin,
+      }]
+    }).sort((left, right) => left.span - right.span || right.count - left.count)
+    const selected = applicable.find((profile) => Number.isFinite(profile.fare))
+    const routeSegmentCount = Math.max(1, stops.length - 1)
+    const routeFareSamples = Object.values(fareProfiles).map((profile) => profile.medianByClass?.saver).filter(Number.isFinite)
+    const routeDurationSamples = Object.values(durationProfiles).map((profile) => profile.medianMin).filter(Number.isFinite)
+    const routeFare = medianNumber(routeFareSamples) || networkFare
+    const routeDuration = medianNumber(routeDurationSamples) || networkDuration
+    const price = selected ? selected.fare / selected.span : routeFare / routeSegmentCount
+    const durationMin = selected && Number.isFinite(selected.duration)
+      ? selected.duration / selected.span
+      : routeDuration / routeSegmentCount
+    const segment = { to, route, price, durationMin: Math.max(25, Math.round(durationMin)) }
+    graph.get(from).push(segment)
+  }
+  for (const route of core.routes.values()) {
+    const stops = [route.lineOrigin, ...(route.via || []), route.lineDestination].map((name) => cityByName.get(normalise(name))).filter(Boolean)
+    for (let index = 0; index < stops.length - 1; index += 1) {
+      connect(stops[index], stops[index + 1], route, stops, index)
+      connect(stops[index + 1], stops[index], route, stops, index)
+    }
+  }
+  const queue = [{ cityId: origin.id, path: [], cost: 0 }]
+  const bestCost = new Map([[origin.id, 0]])
+  const visited = new Set()
+  while (queue.length) {
+    queue.sort((left, right) => left.cost - right.cost)
+    const current = queue.shift()
+    if (visited.has(current.cityId)) continue
+    visited.add(current.cityId)
+    if (current.cityId === destination.id) return current.path
+    for (const edge of graph.get(current.cityId) || []) {
+      if (visited.has(edge.to)) continue
+      const changesRoute = current.path.length && current.path.at(-1).route.id !== edge.route.id
+      const cost = current.cost + edge.price + edge.durationMin / 60 * 20 + (changesRoute ? 250 : 0)
+      if (cost >= (bestCost.get(edge.to) ?? Infinity)) continue
+      bestCost.set(edge.to, cost)
+      queue.push({ cityId: edge.to, path: [...current.path, edge], cost })
+    }
+  }
+  // Keep every selectable place bookable, even if route metadata has a gap.
+  const fallbackRoute = [...core.routes.values()][0]
+  return [{
+    to: destination.id,
+    route: fallbackRoute,
+    price: networkFare,
+    durationMin: networkDuration,
+    generated: true,
+  }]
+}
+
+function medianNumber(values) {
+  if (!values.length) return null
+  const sorted = [...values].sort((a, b) => a - b)
+  const middle = Math.floor(sorted.length / 2)
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2
+}
+
+function getReferenceDate(pair, targetDate, candidateDates) {
+  if (!pair) return null
+  const availableDates = candidateDates ? [...candidateDates] : Object.keys(pair.dates)
+  if (!availableDates.length) return null
+  if (availableDates.includes(targetDate)) return targetDate
+  const targetDay = weekday(targetDate)
+  return availableDates.sort((left, right) => {
+    const distance = (candidate) => {
+      const difference = Math.abs(weekday(candidate) - targetDay)
+      return Math.min(difference, 7 - difference)
+    }
+    return distance(left) - distance(right)
+  })[0]
+}
+
+function shiftTripToDate(trip, targetDate) {
+  const sourceDepartureDate = trip.departureAt.slice(0, 10)
+  const sourceArrivalDate = trip.arrivalAt.slice(0, 10)
+  const arrivalOffset = Math.round((Date.parse(`${sourceArrivalDate}T00:00:00Z`) - Date.parse(`${sourceDepartureDate}T00:00:00Z`)) / 86400000)
+  return {
+    ...trip,
+    id: `${trip.id}__${targetDate}`,
+    departureAt: `${targetDate}${trip.departureAt.slice(10)}`,
+    arrivalAt: `${addDays(targetDate, arrivalOffset)}${trip.arrivalAt.slice(10)}`,
+  }
+}
+
+/**
+ * Adapter: store trip -> the prop shape <TripCard /> already expects.
+ * If TripCard's props change, change them here and nowhere else.
+ */
+export function toCardTrip(trip, pairFile, core) {
+  const route = core.routes.get(trip.routeId)
+  const operator = core.operators.get(route.operatorId)
+  const from = core.cities.get(pairFile.originId)
+  const to = core.cities.get(pairFile.destinationId)
+  const [depDate, depClock] = trip.departureAt.split('T')
+  const [arrDate, arrClock] = trip.arrivalAt.split('T')
+  const priced = trip.status === 'priced'
+  const h = Math.floor(trip.durationMin / 60)
+  const m = trip.durationMin % 60
+
+  return {
+    id: trip.id,
+    sortKey: trip.departureAt,
+    departureCity: from.name,
+    arrivalCity: to.name,
+    departureStop: core.stations.get(pairFile.departureStationId).address,
+    arrivalStop: core.stations.get(pairFile.arrivalStationId).address,
+    departureDate: depDate,                 // 'YYYY-MM-DD'
+    arrivalDate: arrDate,
+    departureTime: depClock,                // 'HH:MM' (24h)
+    arrivalTime: arrClock,
+    departureDayLabel: dayLabel(depDate),   // 'Tue'
+    arrivalDayLabel: dayLabel(arrDate),
+    routeType: trip.direct ? 'DIRECT ROUTE' : 'INDIRECT ROUTE',
+    routeDescription: route.lineName,       // "Pretoria to Durban via Ermelo"
+    coach: operator.name,                   // drives which logo the card shows
+    duration: `${h}h ${m}m`,
+    available: priced,
+    estimated: false,
+    availabilityLabel: priced ? '' : 'No fares available',
+    price: priced ? (FROM_PRICE === 'fullFlexi' ? trip.fares.fullFlexi : trip.lowestFare) : null,
+    fareClasses: priced
+      ? ['fullFlexi', 'flexi', 'saver'].map((id) => ({
+          id,
+          name: core.fares.get(id).label,
+          tone: TONES[id],
+          price: trip.fares[id],
+        }))
+      : [],
+    legs: [],          // not in the source data
+    busFeatures: [],   // not in the source data: "Bus Features" stays hidden until filled
+  }
+}
+
+// ---- date helpers (plain strings, no timezone surprises) -------------------
+function addDays(isoDate, n) {
+  const [y, mo, d] = isoDate.split('-').map(Number)
+  const dt = new Date(Date.UTC(y, mo - 1, d + n))
+  return dt.toISOString().slice(0, 10)
+}
+
+function weekday(isoDate) {
+  const [year, month, day] = isoDate.split('-').map(Number)
+  return new Date(Date.UTC(year, month - 1, day)).getUTCDay()
+}
+
+function dayLabel(isoDate) {
+  const [y, mo, d] = isoDate.split('-').map(Number)
+  return DAYS[new Date(Date.UTC(y, mo - 1, d)).getUTCDay()]
+}

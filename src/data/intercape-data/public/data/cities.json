@@ -1,0 +1,2382 @@
+{
+  "schema": "cities/1",
+  "cities": [
+    {
+      "id": "aberdeen",
+      "name": "Aberdeen",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "adelaide",
+      "name": "Adelaide",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "aggeneys",
+      "name": "Aggeneys",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "albertinia",
+      "name": "Albertinia",
+      "aliases": [],
+      "stationId": "albertinia-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "alice",
+      "name": "Alice",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "aliwal-north",
+      "name": "Aliwal North",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "amanzimtoti",
+      "name": "Amanzimtoti",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "amersfoort",
+      "name": "Amersfoort",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "arandis",
+      "name": "Arandis",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "ashton",
+      "name": "Ashton",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "balfour",
+      "name": "Balfour",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "ballito",
+      "name": "Ballito",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "barkly-west",
+      "name": "Barkly West",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "bathurst",
+      "name": "Bathurst",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "beaufort-west",
+      "name": "Beaufort West",
+      "aliases": [],
+      "stationId": "beaufort-west-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "bedford",
+      "name": "Bedford",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "bela-bela",
+      "name": "Bela-Bela",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "bellville",
+      "name": "Bellville",
+      "aliases": [],
+      "stationId": "bellville-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "benoni",
+      "name": "Benoni",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "bethal",
+      "name": "Bethal",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "bethlehem",
+      "name": "Bethlehem",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "bezuidenhout-valley",
+      "name": "Bezuidenhout Valley",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "bizana",
+      "name": "Bizana",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "bloemfontein",
+      "name": "Bloemfontein",
+      "aliases": [],
+      "stationId": "bloemfontein-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "bloemhof",
+      "name": "Bloemhof",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "boksburg",
+      "name": "Boksburg",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "bothaville",
+      "name": "Bothaville",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "botshabelo",
+      "name": "Botshabelo",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "brakpan",
+      "name": "Brakpan",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "brandfort",
+      "name": "Brandfort",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "britstown",
+      "name": "Britstown",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "bronkhorstspruit",
+      "name": "Bronkhorstspruit",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "buffeljagsrivier",
+      "name": "Buffeljagsrivier",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "bulawayo",
+      "name": "Bulawayo",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "bushbuckridge",
+      "name": "Bushbuckridge",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "butterworth",
+      "name": "Butterworth",
+      "aliases": [],
+      "stationId": "butterworth-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "caledon",
+      "name": "Caledon",
+      "aliases": [],
+      "stationId": "caledon-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "calvinia",
+      "name": "Calvinia",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "cape-town",
+      "name": "Cape Town",
+      "aliases": [],
+      "stationId": "cape-town-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "cape-town-airport",
+      "name": "Cape Town Airport",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "carnarvon",
+      "name": "Carnarvon",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "cathcart",
+      "name": "Cathcart",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "cedarville",
+      "name": "Cedarville",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "christiana",
+      "name": "Christiana",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "clanwilliam",
+      "name": "Clanwilliam",
+      "aliases": [],
+      "stationId": "clanwilliam-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "clocolan",
+      "name": "Clocolan",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "cofimvaba",
+      "name": "Cofimvaba",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "colchester",
+      "name": "Colchester",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "colesberg",
+      "name": "Colesberg",
+      "aliases": [],
+      "stationId": "colesberg-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "coligny",
+      "name": "Coligny",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "cookhouse",
+      "name": "Cookhouse",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "cradock",
+      "name": "Cradock",
+      "aliases": [],
+      "stationId": "cradock-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "danielskuil",
+      "name": "Danielskuil",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "de-aar",
+      "name": "De Aar",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "de-doorns",
+      "name": "De Doorns",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "de-rust",
+      "name": "De Rust",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "delmas",
+      "name": "Delmas",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "devon",
+      "name": "Devon",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "dikgale",
+      "name": "Dikgale",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "dimbaza",
+      "name": "Dimbaza",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "dundee",
+      "name": "Dundee",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "durban",
+      "name": "Durban",
+      "aliases": [],
+      "stationId": "durban-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "durban-beach",
+      "name": "Durban Beach",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "east-london",
+      "name": "East London",
+      "aliases": [
+        "East London Depot",
+        "East London Station"
+      ],
+      "stationId": "east-london-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "eenhana",
+      "name": "Eenhana",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "elim",
+      "name": "Elim",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "empangeni",
+      "name": "Empangeni",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "engcobo",
+      "name": "Engcobo",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "ermelo",
+      "name": "Ermelo",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "estcourt",
+      "name": "Estcourt",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "evander",
+      "name": "Evander",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "ficksburg",
+      "name": "Ficksburg",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "flagstaff",
+      "name": "Flagstaff",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "fort-beaufort",
+      "name": "Fort Beaufort",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "gaborone",
+      "name": "Gaborone",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "george",
+      "name": "George",
+      "aliases": [
+        "George Station"
+      ],
+      "stationId": "george-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "gibeon",
+      "name": "Gibeon",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "giyani",
+      "name": "Giyani",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "graaff-reinet",
+      "name": "Graaff-Reinet",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "grabouw",
+      "name": "Grabouw",
+      "aliases": [],
+      "stationId": "grabouw-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "grahamstown",
+      "name": "Grahamstown",
+      "aliases": [
+        "Grahamstown (Makhanda)",
+        "Makhanda"
+      ],
+      "stationId": "grahamstown-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "gravelotte",
+      "name": "Gravelotte",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "groblershoop",
+      "name": "Groblershoop",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "groot-brakrivier",
+      "name": "Groot Brakrivier",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "groot-marico",
+      "name": "Groot Marico",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "grootfontein",
+      "name": "Grootfontein",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "grunau",
+      "name": "Grunau",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "gwanda",
+      "name": "Gwanda",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "gweru",
+      "name": "Gweru",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "hanover",
+      "name": "Hanover",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "harare",
+      "name": "Harare",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "harding",
+      "name": "Harding",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "harrismith",
+      "name": "Harrismith",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "hartbeesfontein",
+      "name": "Hartbeesfontein",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "heidelberg",
+      "name": "Heidelberg",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "heilbron",
+      "name": "Heilbron",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "hendrina",
+      "name": "Hendrina",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "henties-bay",
+      "name": "Henties Bay",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "hluhluwe",
+      "name": "Hluhluwe",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "hoedspruit",
+      "name": "Hoedspruit",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "hopetown",
+      "name": "Hopetown",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "humansdorp",
+      "name": "Humansdorp",
+      "aliases": [],
+      "stationId": "humansdorp-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "idutywa",
+      "name": "Idutywa",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "ixopo",
+      "name": "Ixopo",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "jamestown",
+      "name": "Jamestown",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "jan-kempdorp",
+      "name": "Jan Kempdorp",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "jansenville",
+      "name": "Jansenville",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "jeffreys-bay",
+      "name": "Jeffreys Bay",
+      "aliases": [],
+      "stationId": "jeffreys-bay-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "johannesburg",
+      "name": "Johannesburg",
+      "aliases": [],
+      "stationId": "johannesburg-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "kadoma",
+      "name": "Kadoma",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "kakamas",
+      "name": "Kakamas",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "karasburg",
+      "name": "Karasburg",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "karibib",
+      "name": "Karibib",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "kasane",
+      "name": "Kasane",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "katembe",
+      "name": "Katembe",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "katima-mulilo",
+      "name": "Katima Mulilo",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "keetmanshoop",
+      "name": "Keetmanshoop",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "kei-bridge",
+      "name": "Kei Bridge",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "kestell",
+      "name": "Kestell",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "kimberley",
+      "name": "Kimberley",
+      "aliases": [
+        "Kimberley CBD",
+        "Kimberley Shell"
+      ],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "king-williams-town",
+      "name": "King William's Town",
+      "aliases": [],
+      "stationId": "king-williams-town-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "king-williams-town-qonce",
+      "name": "King William's Town (Qonce)",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "klerksdorp",
+      "name": "Klerksdorp",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "knysna",
+      "name": "Knysna",
+      "aliases": [],
+      "stationId": "knysna-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "kokstad",
+      "name": "Kokstad",
+      "aliases": [],
+      "stationId": "kokstad-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "komatipoort",
+      "name": "Komatipoort",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "kongola",
+      "name": "Kongola",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "kosi-bay",
+      "name": "Kosi Bay",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "krugersdorp",
+      "name": "Krugersdorp",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "kuruman",
+      "name": "Kuruman",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "kwekwe",
+      "name": "Kwekwe",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "ladybrand",
+      "name": "Ladybrand",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "ladysmith",
+      "name": "Ladysmith",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "laingsburg",
+      "name": "Laingsburg",
+      "aliases": [],
+      "stationId": "laingsburg-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "leandra",
+      "name": "Leandra",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "lenasia",
+      "name": "Lenasia",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "lenasia-grasmere",
+      "name": "Lenasia Grasmere",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "lenasia-south",
+      "name": "Lenasia South",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "lephalale",
+      "name": "Lephalale",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "letsitele",
+      "name": "Letsitele",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "lichtenburg",
+      "name": "Lichtenburg",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "livingstone",
+      "name": "Livingstone",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "lohatla",
+      "name": "Lohatla",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "long-beach",
+      "name": "Long Beach",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "louis-trichardt",
+      "name": "Louis Trichardt",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "l-deritz",
+      "name": "Lüderitz",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "machado",
+      "name": "Machado",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "mahikeng",
+      "name": "Mahikeng",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "mahikeng-mall",
+      "name": "Mahikeng Mall",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "mahikeng-south",
+      "name": "Mahikeng South",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "malamulele",
+      "name": "Malamulele",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "malelane",
+      "name": "Malelane",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "malmesbury",
+      "name": "Malmesbury",
+      "aliases": [],
+      "stationId": "malmesbury-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "mamaila",
+      "name": "Mamaila",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "manguzi",
+      "name": "Manguzi",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "maputo",
+      "name": "Maputo",
+      "aliases": [
+        "Maputo Trop"
+      ],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "margate",
+      "name": "Margate",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "mariental",
+      "name": "Mariental",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "masvingo",
+      "name": "Masvingo",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "matatiele",
+      "name": "Matatiele",
+      "aliases": [
+        "Matatiele Depot"
+      ],
+      "stationId": "matatiele-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "matoks",
+      "name": "Matoks",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "matola",
+      "name": "Matola",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "mcbride-village",
+      "name": "McBride Village",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "mdantsane",
+      "name": "Mdantsane",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "mica",
+      "name": "Mica",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "middelburg-eastern-cape",
+      "name": "Middelburg (Eastern Cape)",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "middelburg-mpumalanga",
+      "name": "Middelburg (Mpumalanga)",
+      "aliases": [
+        "Middelburg Mall"
+      ],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "middeldrift",
+      "name": "Middeldrift",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "midrand",
+      "name": "Midrand",
+      "aliases": [],
+      "stationId": "midrand-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "modderivier",
+      "name": "Modderivier",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "modimolle",
+      "name": "Modimolle",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "modjadjiskloof",
+      "name": "Modjadjiskloof",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "moketsi",
+      "name": "Moketsi",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "mokopane",
+      "name": "Mokopane",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "mooirivier",
+      "name": "Mooirivier",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "mookgophong",
+      "name": "Mookgophong",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "moorreesburg",
+      "name": "Moorreesburg",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "mossel-bay",
+      "name": "Mossel Bay",
+      "aliases": [],
+      "stationId": "mossel-bay-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "mount-ayliff",
+      "name": "Mount Ayliff",
+      "aliases": [],
+      "stationId": "mount-ayliff-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "mount-edgecombe",
+      "name": "Mount Edgecombe",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "mount-frere",
+      "name": "Mount Frere",
+      "aliases": [],
+      "stationId": "mount-frere-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "mthatha",
+      "name": "Mthatha",
+      "aliases": [],
+      "stationId": "mthatha-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "mthatha-station",
+      "name": "Mthatha Station",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "mururani",
+      "name": "Mururani",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "musina",
+      "name": "Musina",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "namibia-border-a-ariamsvlei",
+      "name": "Namibia Border A (Ariamsvlei)",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "namibia-border-b-noordoewer",
+      "name": "Namibia Border B (Noordoewer)",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "nelspruit",
+      "name": "Nelspruit",
+      "aliases": [
+        "Mbombela",
+        "Nelspruit (Mbombela)",
+        "Nelspruit Evening"
+      ],
+      "stationId": "nelspruit-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "newcastle",
+      "name": "Newcastle",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "newport",
+      "name": "Newport",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "ngodwana",
+      "name": "Ngodwana",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "ngoma-border",
+      "name": "Ngoma Border",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "nqamakwe",
+      "name": "Nqamakwe",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "or-tambo-airport",
+      "name": "OR Tambo Airport",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "ogongo-campus",
+      "name": "Ogongo Campus",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "ogongo-puma",
+      "name": "Ogongo Puma",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "okahandja",
+      "name": "Okahandja",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "okahao",
+      "name": "Okahao",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "okahao-shell",
+      "name": "Okahao Shell",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "okatana",
+      "name": "Okatana",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "olifantshoek",
+      "name": "Olifantshoek",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "omafo",
+      "name": "Omafo",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "omaruru",
+      "name": "Omaruru",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "ombalantu",
+      "name": "Ombalantu",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "omuthiya",
+      "name": "Omuthiya",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "onamulunga",
+      "name": "Onamulunga",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "onangali",
+      "name": "Onangali",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "onankali",
+      "name": "Onankali",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "ondangwa",
+      "name": "Ondangwa",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "ondobe",
+      "name": "Ondobe",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "ongwediva",
+      "name": "Ongwediva",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "onuno",
+      "name": "Onuno",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "onyaanya",
+      "name": "Onyaanya",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "oranjemund",
+      "name": "Oranjemund",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "orkney",
+      "name": "Orkney",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "oshakati",
+      "name": "Oshakati",
+      "aliases": [
+        "Oshakati Open Market"
+      ],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "oshikango",
+      "name": "Oshikango",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "oshikuku",
+      "name": "Oshikuku",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "oshivelo",
+      "name": "Oshivelo",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "otavi",
+      "name": "Otavi",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "otjiwarongo",
+      "name": "Otjiwarongo",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "otosdal",
+      "name": "Otosdal",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "oudtshoorn",
+      "name": "Oudtshoorn",
+      "aliases": [],
+      "stationId": "oudtshoorn-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "outapi",
+      "name": "Outapi",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "paarl",
+      "name": "Paarl",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "parow",
+      "name": "Parow",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "parys",
+      "name": "Parys",
+      "aliases": [
+        "Paris (Parys)"
+      ],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "paterson",
+      "name": "Paterson",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "peddie",
+      "name": "Peddie",
+      "aliases": [],
+      "stationId": "peddie-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "perdekop",
+      "name": "Perdekop",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "petrus-steyn",
+      "name": "Petrus Steyn",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "petrusburg",
+      "name": "Petrusburg",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "phalaborwa",
+      "name": "Phalaborwa",
+      "aliases": [
+        "Phalaborwa Astron",
+        "Phalaborwa Engen",
+        "Phalaborwa Police Station"
+      ],
+      "stationId": "phalaborwa-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "pietermaritzburg",
+      "name": "Pietermaritzburg",
+      "aliases": [],
+      "stationId": "pietermaritzburg-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "piketberg",
+      "name": "Piketberg",
+      "aliases": [],
+      "stationId": "piketberg-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "pinetown",
+      "name": "Pinetown",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "plettenberg-bay",
+      "name": "Plettenberg Bay",
+      "aliases": [],
+      "stationId": "plettenberg-bay-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "pofadder",
+      "name": "Pofadder",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "polokwane",
+      "name": "Polokwane",
+      "aliases": [
+        "Polokwane Mall",
+        "Polokwane Savannah"
+      ],
+      "stationId": "polokwane-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "ponta-do-ouro",
+      "name": "Ponta do Ouro",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "port-edward",
+      "name": "Port Edward",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "port-elizabeth",
+      "name": "Port Elizabeth",
+      "aliases": [
+        "Gqeberha",
+        "Port Elizabeth (Gqeberha)",
+        "Port Elizabeth Cape"
+      ],
+      "stationId": "port-elizabeth-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "port-shepstone",
+      "name": "Port Shepstone",
+      "aliases": [],
+      "stationId": "port-shepstone-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "port-st-johns",
+      "name": "Port St Johns",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "postmasburg",
+      "name": "Postmasburg",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "pretoria",
+      "name": "Pretoria",
+      "aliases": [
+        "Pretoria (Tshwane)",
+        "Tshwane"
+      ],
+      "stationId": "pretoria-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "prince-albert",
+      "name": "Prince Albert",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "queenstown",
+      "name": "Queenstown",
+      "aliases": [
+        "Komani",
+        "Queenstown (Komani)",
+        "Queenstown Office"
+      ],
+      "stationId": "queenstown-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "qumbu",
+      "name": "Qumbu",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "reddersburg",
+      "name": "Reddersburg",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "rehoboth",
+      "name": "Rehoboth",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "reitz",
+      "name": "Reitz",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "richards-bay",
+      "name": "Richards Bay",
+      "aliases": [],
+      "stationId": "richards-bay-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "richmond-kwazulu-natal",
+      "name": "Richmond (KwaZulu-Natal)",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "richmond-northern-cape",
+      "name": "Richmond (Northern Cape)",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "riversdale",
+      "name": "Riversdale",
+      "aliases": [],
+      "stationId": "riversdale-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "riviersonderend",
+      "name": "Riviersonderend",
+      "aliases": [],
+      "stationId": "riviersonderend-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "robertson",
+      "name": "Robertson",
+      "aliases": [],
+      "stationId": "robertson-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "rockville",
+      "name": "Rockville",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "rosh-pinah",
+      "name": "Rosh Pinah",
+      "aliases": [
+        "Rosh Pinah Bus Stop"
+      ],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "rundu",
+      "name": "Rundu",
+      "aliases": [
+        "Rundu Engen Truck Stop",
+        "Rundu Intercape Office"
+      ],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "rustenburg",
+      "name": "Rustenburg",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "sasolburg",
+      "name": "Sasolburg",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "secunda",
+      "name": "Secunda",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "sedgefield",
+      "name": "Sedgefield",
+      "aliases": [],
+      "stationId": "sedgefield-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "senekal",
+      "name": "Senekal",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "seymour",
+      "name": "Seymour",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "shelly-beach",
+      "name": "Shelly Beach",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "sibasa",
+      "name": "Sibasa",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "smithfield",
+      "name": "Smithfield",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "somerset-east",
+      "name": "Somerset East",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "somerset-west",
+      "name": "Somerset West",
+      "aliases": [],
+      "stationId": "somerset-west-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "soweto",
+      "name": "Soweto",
+      "aliases": [
+        "Soweto Market"
+      ],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "springbok",
+      "name": "Springbok",
+      "aliases": [],
+      "stationId": "springbok-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "springfontein",
+      "name": "Springfontein",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "springs",
+      "name": "Springs",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "standerton",
+      "name": "Standerton",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "stanger",
+      "name": "Stanger",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "steinkopf",
+      "name": "Steinkopf",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "stella",
+      "name": "Stella",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "stellenbosch",
+      "name": "Stellenbosch",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "stilbaai",
+      "name": "Stilbaai",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "stilfontein",
+      "name": "Stilfontein",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "storms-river",
+      "name": "Storms River",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "strand",
+      "name": "Strand",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "swakopmund",
+      "name": "Swakopmund",
+      "aliases": [
+        "Swakopmund Intercape"
+      ],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "swartruggens",
+      "name": "Swartruggens",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "swellendam",
+      "name": "Swellendam",
+      "aliases": [],
+      "stationId": "swellendam-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "swinburne",
+      "name": "Swinburne",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "tarkastad",
+      "name": "Tarkastad",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "theunissen",
+      "name": "Theunissen",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "three-sisters",
+      "name": "Three Sisters",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "touws-river",
+      "name": "Touws River",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "trompsburg",
+      "name": "Trompsburg",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "tshakhuma",
+      "name": "Tshakhuma",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "tsomo",
+      "name": "Tsomo",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "tsumeb",
+      "name": "Tsumeb",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "tzaneen",
+      "name": "Tzaneen",
+      "aliases": [],
+      "stationId": "tzaneen-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "uitenhage",
+      "name": "Uitenhage",
+      "aliases": [
+        "Kariega",
+        "Uitenhage (Kariega)"
+      ],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "umgababa",
+      "name": "Umgababa",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "umzimkhulu",
+      "name": "Umzimkhulu",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "upington",
+      "name": "Upington",
+      "aliases": [],
+      "stationId": "upington-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "usakos",
+      "name": "Usakos",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "vanderbijlpark",
+      "name": "Vanderbijlpark",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "vanrhynsdorp",
+      "name": "Vanrhynsdorp",
+      "aliases": [],
+      "stationId": "vanrhynsdorp-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "ventersburg",
+      "name": "Ventersburg",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "ventersdorp",
+      "name": "Ventersdorp",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "vereeniging",
+      "name": "Vereeniging",
+      "aliases": [],
+      "stationId": "vereeniging-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "victoria-falls-border",
+      "name": "Victoria Falls Border",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "victoria-west",
+      "name": "Victoria West",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "virginia",
+      "name": "Virginia",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "volksrust",
+      "name": "Volksrust",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "vosburg",
+      "name": "Vosburg",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "vredefort",
+      "name": "Vredefort",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "vryburg",
+      "name": "Vryburg",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "vryheid",
+      "name": "Vryheid",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "walvis-bay",
+      "name": "Walvis Bay",
+      "aliases": [
+        "Walvis Bay Puma",
+        "Walvis Bay Shell"
+      ],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "warden",
+      "name": "Warden",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "warrenton",
+      "name": "Warrenton",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "welkom",
+      "name": "Welkom",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "white-river",
+      "name": "White River",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "wild-coast",
+      "name": "Wild Coast",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "wilderness",
+      "name": "Wilderness",
+      "aliases": [],
+      "stationId": "wilderness-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "willowmore",
+      "name": "Willowmore",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "winburg",
+      "name": "Winburg",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "windhoek",
+      "name": "Windhoek",
+      "aliases": [
+        "Windhoek (WHK)"
+      ],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "witbank-emalahleni",
+      "name": "Witbank (Emalahleni)",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "wolmaransstad",
+      "name": "Wolmaransstad",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "worcester",
+      "name": "Worcester",
+      "aliases": [],
+      "stationId": "worcester-stop",
+      "hasTrips": true
+    },
+    {
+      "id": "zakariya-park",
+      "name": "Zakariya Park",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    },
+    {
+      "id": "zeerust",
+      "name": "Zeerust",
+      "aliases": [],
+      "stationId": null,
+      "hasTrips": false
+    }
+  ]
+}

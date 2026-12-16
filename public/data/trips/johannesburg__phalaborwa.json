@@ -1,0 +1,4 @@
+{"schema": "trips/1", "pairId": "johannesburg__phalaborwa", "originId": "johannesburg", "destinationId": "phalaborwa", "departureStationId": "johannesburg-stop", "arrivalStationId": "phalaborwa-stop","trips":[
+  {"id":"johannesburg__phalaborwa__202612180815-1900__pretoria-to-phalaborwa-via-polokwane__md","routeId":"pretoria-to-phalaborwa-via-polokwane","departureAt":"2026-12-18T08:15","arrivalAt":"2026-12-18T19:00","durationMin":645,"direct":true,"status":"priced","fares":{"fullFlexi":580,"flexi":500,"saver":440},"lowestFare":440,"asOf":"2026-12-18","fareSource":"md.md"},
+  {"id":"johannesburg__phalaborwa__202612182100-0720__pretoria-to-phalaborwa-via-nelspruit__md","routeId":"pretoria-to-phalaborwa-via-nelspruit","departureAt":"2026-12-18T21:00","arrivalAt":"2026-12-19T07:20","durationMin":620,"direct":true,"status":"priced","fares":{"fullFlexi":580,"flexi":500,"saver":440},"lowestFare":440,"asOf":"2026-12-18","fareSource":"md.md"}
+]}
