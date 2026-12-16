@@ -1,5 +1,5 @@
 export function GET() {
-  const robots = 'User-agent: *\nAllow: /\nSitemap: https://intercapebusticket.co.za/sitemap.xml\n'
+  const robots = 'User-agent: *\nAllow: /\nSitemap: https://www.intercapebusticket.co.za/sitemap.xml\n'
 
   return new Response(robots, {
     headers: {
