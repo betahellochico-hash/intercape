@@ -577,6 +577,7 @@ function SaleItemsPreview({ onViewAll, onViewItem }) {
 }
 
 function Home({ onSearch, onSale, onSaleItem, cities }) {
+  const [showAllPopularRoutes, setShowAllPopularRoutes] = useState(false)
   const popularRoutes = [
     ['Johannesburg to Cape Town bus', 'johannesburg', 'cape-town'],
     ['Cape Town to Johannesburg bus', 'cape-town', 'johannesburg'],
@@ -612,7 +613,7 @@ function Home({ onSearch, onSale, onSaleItem, cities }) {
           <div className="popular-routes-brand"><span className="results-eyebrow">PLAN YOUR JOURNEY</span><img src="/assets/intercape-logo.png" alt="Intercape" loading="lazy" /></div>
           <h2 id="popular-routes-title">Popular Intercape bus routes</h2>
           <p>Choose a route to search current timetable information and ticket prices.</p>
-          <div className="popular-route-links">
+          <div className={`popular-route-links${showAllPopularRoutes ? ' is-expanded' : ''}`}>
             {popularRoutes.map(([label, from, to]) => {
               const [fromLabel, toLabel] = label.replace(/ bus$/i, '').split(' to ')
               return <button className="popular-route-card" type="button" key={`${from}-${to}`} onClick={() => searchPopularRoute(label, from, to)}>
@@ -622,6 +623,10 @@ function Home({ onSearch, onSale, onSaleItem, cities }) {
               </button>
             })}
           </div>
+          <button className="popular-routes-toggle" type="button" aria-expanded={showAllPopularRoutes} onClick={() => setShowAllPopularRoutes((expanded) => !expanded)}>
+            {showAllPopularRoutes ? 'Show fewer routes' : `View all ${popularRoutes.length} routes`}
+            <ChevronRight size={16} />
+          </button>
         </div>
       </section>
       <SaleItemsPreview onViewAll={onSale} onViewItem={onSaleItem} />

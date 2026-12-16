@@ -114,10 +114,17 @@ export const saleItems = [
   },
   {
     name: '2019 Cage Trailers',
-    price: 'R275 000 per trailer',
-    availability: '5 available',
-    description: '2019 cage trailers available for purchase. View the photo gallery and select checkout to continue.',
+    price: 'R450 000 per trailer',
+    availability: '10 available',
+    description: 'Cage trailers for coach luggage and commercial goods. View the photo gallery and select checkout to continue.',
     images: ['/assets/cage-trailer-01.png', '/assets/cage-trailer-02.png', '/assets/cage-trailer-03.png'],
+  },
+  {
+    name: 'Luggage Solution for Coach Firm',
+    price: 'R200 000',
+    availability: 'Available',
+    description: 'Coach luggage solution comprising a purpose-built luggage trailer designed to be towed behind a coach. The listing photos show a Megabus-branded example.',
+    images: ['https://www.showbus.co.uk/0/Megabus%20Van%20Hool%20Astromega%2050231%20A4371.JPG'],
   },
   {
     name: '2019 Volvo B11R / Marcopolo 1350 New G7',

@@ -5467,6 +5467,10 @@ select:focus-visible {
   gap: 11px;
 }
 
+.popular-routes-toggle {
+  display: none;
+}
+
 .popular-route-card {
   min-height: 87px;
   padding: 14px;
@@ -5659,8 +5663,14 @@ select:focus-visible {
   .results-skeleton-card { gap: 14px; padding: 14px; }
   .skeleton-trip-fares .shimmer-block { width: 62px; height: 31px; }
   .popular-routes-section { padding: 24px 15px; }
-  .popular-route-links { gap: 7px; }
-  .popular-route-links button { min-height: 36px; padding: 6px 10px; font-size: 11px; }
+  .popular-route-links { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .popular-route-links:not(.is-expanded) .popular-route-card:nth-child(n + 5) { display: none; }
+  .popular-route-links .popular-route-card { min-height: 100px; grid-template-columns: 28px minmax(0, 1fr) 14px; gap: 7px; padding: 10px 8px; }
+  .popular-route-links .popular-route-icon { width: 28px; height: 28px; }
+  .popular-route-links .popular-route-card-copy strong,
+  .popular-route-links .popular-route-card-copy > span { font-size: 11px; }
+  .popular-route-links .popular-route-card-copy small { font-size: 9px; }
+  .popular-routes-toggle { min-height: 42px; margin: 12px auto 0; padding: 0 15px; display: flex; align-items: center; justify-content: center; gap: 5px; border: 1px solid #eee0d4; border-radius: 999px; background: #fff; color: #a94712; font: inherit; font-size: 12px; font-weight: 750; cursor: pointer; }
 }
 
 @media (prefers-reduced-motion: reduce) {
