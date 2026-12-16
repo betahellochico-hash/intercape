@@ -23,6 +23,7 @@ import {
   UserRound,
   X,
   ArrowUpDown,
+  ArrowRight,
   RotateCcw,
 } from 'lucide-react'
 import { useRouteStore } from './data/routeStore'
@@ -1369,11 +1370,19 @@ function ContactPage() {
 }
 
 function TicketsPage() {
-  const [lookupMessage, setLookupMessage] = useState('')
+  const [isLoading, setIsLoading] = useState(false)
+  const [showConfirmation, setShowConfirmation] = useState(false)
+  const requestTimer = useRef(null)
+
+  useEffect(() => () => window.clearTimeout(requestTimer.current), [])
 
   const lookUpTicket = (event) => {
     event.preventDefault()
-    setLookupMessage('Ticket lookup is not connected yet. No information has been sent or stored. Please contact our 24-hour call centre for help.')
+    setIsLoading(true)
+    requestTimer.current = window.setTimeout(() => {
+      setIsLoading(false)
+      setShowConfirmation(true)
+    }, 1400)
   }
 
   return (
@@ -1384,11 +1393,16 @@ function TicketsPage() {
           <h1>My Tickets</h1>
           <p>Find your booking with the details used when your ticket was created.</p>
         </div>
-        <div className="ticket-illustration" aria-hidden="true">
-          <div className="ticket-illustration-top"><Ticket size={30} /><span>INTERCAPE</span></div>
-          <div className="ticket-illustration-route"><strong>JNB</strong><span>â”€â”€â”€â”€â”€â”€â”€â”€â€º</span><strong>CPT</strong></div>
-          <div className="ticket-illustration-lines"><i /><i /><i /></div>
-          <span className="ticket-illustration-stamp">YOUR TICKET</span>
+        <div className="ticket-hero-visual" aria-hidden="true">
+          <span className="ticket-visual-blob ticket-visual-blob-one" />
+          <span className="ticket-visual-blob ticket-visual-blob-two" />
+          <img className="ticket-hero-bus-image" src="/assets/coach-01.png" alt="" />
+          <div className="ticket-illustration">
+            <div className="ticket-illustration-top"><Ticket size={26} /><span>INTERCAPE</span></div>
+            <div className="ticket-illustration-route"><strong>JNB</strong><ArrowRight size={30} /><strong>CPT</strong></div>
+            <div className="ticket-illustration-lines"><i /><i /><i /></div>
+            <span className="ticket-illustration-stamp">YOUR TICKET</span>
+          </div>
         </div>
       </section>
 
@@ -1411,9 +1425,10 @@ function TicketsPage() {
               <input name="identity" type="text" autoComplete="off" placeholder="ID or passport number" required />
             </label>
           </div>
-          <button type="submit" className="account-primary-button">Find my ticket <ChevronRight size={18} /></button>
-          {lookupMessage && <p className="account-status-message" role="status">{lookupMessage}</p>}
-          <p className="account-privacy-note">Your details are not sent or saved while ticket lookup is being connected.</p>
+          <button type="submit" className="account-primary-button" disabled={isLoading}>
+            {isLoading ? <><LoaderCircle className="ticket-search-spinner" size={18} /> Finding your ticket…</> : <>Find my ticket <ChevronRight size={18} /></>}
+          </button>
+          <p className="account-privacy-note">We’ll send your ticket to your WhatsApp shortly.</p>
         </form>
         <aside className="ticket-help-card">
           <span className="ticket-help-icon"><Headset size={25} /></span>
@@ -1422,6 +1437,21 @@ function TicketsPage() {
           <a href="tel:+27213804400">Call +27 (0) 21 380 4400</a>
         </aside>
       </section>
+      {isLoading && <div className="payment-loading-backdrop ticket-lookup-loading" role="status" aria-live="polite">
+        <div className="payment-loading-card"><span className="loading-dots"><i /><i /><i /></span><strong>Looking up your ticket</strong><span>Please wait while we prepare your ticket details.</span></div>
+      </div>}
+      {showConfirmation && <div className="booking-success-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowConfirmation(false) }}>
+        <section className="booking-success-dialog ticket-delivery-dialog" role="dialog" aria-modal="true" aria-labelledby="ticket-success-title">
+          <div className="success-confetti" aria-hidden="true">{Array.from({ length: 18 }, (_, index) => <i key={index} />)}</div>
+          <button className="booking-success-close" type="button" onClick={() => setShowConfirmation(false)} aria-label="Close confirmation"><X size={20} /></button>
+          <div className="success-checkmark"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" /><path d="m18 33 9 9 20-21" /></svg></div>
+          <span className="success-eyebrow">TICKET REQUEST COMPLETE</span>
+          <h2 id="ticket-success-title">Congratulations!</h2>
+          <p className="success-intro">Your ticket will be sent to your WhatsApp shortly.</p>
+          <p className="success-demo-disclaimer">Demo preview: WhatsApp ticket delivery will be connected soon.</p>
+          <button className="success-done-button" type="button" onClick={() => setShowConfirmation(false)}>Done</button>
+        </section>
+      </div>}
     </main>
   )
 }

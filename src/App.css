@@ -1964,6 +1964,63 @@
   transform: rotate(3deg);
 }
 
+.ticket-hero-visual {
+  position: relative;
+  width: min(100%, 390px);
+  min-height: 250px;
+  justify-self: center;
+  display: grid;
+  align-items: start;
+  padding: 8px 8px 38px;
+}
+
+.ticket-hero-bus-image {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 205px;
+  object-fit: cover;
+  object-position: center 57%;
+  border: 5px solid #fff;
+  border-radius: 24px;
+  box-shadow: 0 18px 42px rgba(57, 48, 41, .16);
+}
+
+.ticket-visual-blob {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  filter: blur(.2px);
+}
+
+.ticket-visual-blob-one {
+  top: -9px;
+  right: -1px;
+  width: 128px;
+  height: 128px;
+  background: #ffd2af;
+}
+
+.ticket-visual-blob-two {
+  bottom: 4px;
+  left: -10px;
+  width: 88px;
+  height: 88px;
+  background: #ded9ff;
+}
+
+.ticket-hero-visual .ticket-illustration {
+  position: absolute;
+  z-index: 2;
+  right: -1px;
+  bottom: 1px;
+  width: min(78%, 300px);
+  min-height: 150px;
+  padding: 15px 18px;
+  border-radius: 17px;
+  transform: rotate(2deg);
+}
+
 .ticket-illustration-top {
   display: flex;
   align-items: center;
@@ -1975,7 +2032,7 @@
 }
 
 .ticket-illustration-route {
-  margin: 21px 0 19px;
+  margin: 15px 0 13px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1987,6 +2044,8 @@
   color: var(--intercape-orange);
   font-size: 21px;
 }
+
+.ticket-illustration-route svg { color: var(--intercape-orange); }
 
 .ticket-illustration-lines {
   display: grid;
@@ -2119,6 +2178,12 @@
   opacity: .8;
   cursor: wait;
 }
+
+.ticket-search-spinner { animation: ticket-search-spin .85s linear infinite; }
+@keyframes ticket-search-spin { to { transform: rotate(360deg); } }
+
+.ticket-delivery-dialog .success-intro { margin-bottom: 10px; }
+.ticket-delivery-dialog .success-demo-disclaimer { padding: 10px 12px; border-radius: 10px; background: #f4f8f4; }
 
 .account-privacy-note {
   margin: 13px 0 0;
@@ -3164,9 +3229,19 @@
     font-size: 14px;
   }
 
-  .ticket-illustration {
-    width: min(100%, 310px);
-    min-height: 172px;
+  .ticket-hero-visual {
+    width: min(100%, 350px);
+    min-height: 225px;
+  }
+
+  .ticket-hero-bus-image {
+    height: 182px;
+  }
+
+  .ticket-hero-visual .ticket-illustration {
+    width: min(78%, 280px);
+    min-height: 140px;
+    padding: 13px 15px;
   }
 
   .ticket-lookup-section,
