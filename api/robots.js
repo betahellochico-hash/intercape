@@ -1,6 +1,5 @@
-export function GET(request) {
-  const origin = new URL(request.url).origin
-  const robots = `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`
+export function GET() {
+  const robots = 'User-agent: *\nAllow: /\nSitemap: https://intercapebusticket.co.za/sitemap.xml\n'
 
   return new Response(robots, {
     headers: {
