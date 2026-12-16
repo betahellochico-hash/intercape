@@ -98,7 +98,6 @@ function Header({ onMenu, onBook, onProfile, onLoyalty, onServices, onContact, o
         </div>
         <button className={screen === 'contact' ? 'nav-active' : ''} type="button" onClick={onContact}>Contact Us</button>
         <a className="phone-link" href="tel:+27213804400"><Phone size={13} /> +27 (0) 21 380 4400</a>
-        <button className="agent-login" type="button">Agent Login</button>
       </nav>
       <div className="header-actions">
         <button className="menu-button" aria-label="Open menu" onClick={onMenu}>
@@ -107,11 +106,6 @@ function Header({ onMenu, onBook, onProfile, onLoyalty, onServices, onContact, o
         <button className="profile-button" aria-label="Profile" onClick={onProfile}>
           <CircleUserRound size={31} strokeWidth={2.1} />
         </button>
-      </div>
-      <div className="social-links" aria-label="Social media">
-        <a href="https://facebook.com" aria-label="Facebook">f</a>
-        <a href="https://instagram.com" aria-label="Instagram">â—Ž</a>
-        <a href="https://youtube.com" aria-label="YouTube">â–¶</a>
       </div>
     </header>
   )
@@ -1446,7 +1440,7 @@ function ProfilePage() {
     setStatusMessage('')
     requestTimer.current = window.setTimeout(() => {
       setIsSending(false)
-      setStatusMessage('OTP could not be sent. Profile verification is not connected yet, so no SMS was sent and your number was not saved.')
+      setStatusMessage('OTP sending failed. Please try again.')
     }, 1100)
   }
 
@@ -1494,10 +1488,9 @@ function ProfilePage() {
             />
           </label>
           <button type="submit" className="account-primary-button" disabled={isSending}>
-            {isSending ? <><LoaderCircle className="account-loader" size={18} /> Sending codeâ€¦</> : <>Send verification code <ChevronRight size={18} /></>}
+            {isSending ? <><LoaderCircle className="account-loader" size={18} /> Sending OTPâ€¦</> : <>Send OTP <ChevronRight size={18} /></>}
           </button>
           {statusMessage && <p className="account-status-message" role="alert">{statusMessage}</p>}
-          <p className="account-privacy-note">Phone verification is a preview. Your number is not sent or stored.</p>
         </form>
       </section>
     </main>
