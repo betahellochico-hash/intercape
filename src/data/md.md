@@ -1565,3 +1565,52 @@ Departure: 18 Dec 2026 20:30pm
 Arrival: 19 Dec 2026 04:40am
 Route: Night Pretoria to Margate via Durban
 Saver: 920
+
+## Cape Town to Johannesburg northbound departures
+
+The source cards above contain the southbound Johannesburg to Cape Town trips. For the northbound direction, use the recorded Cape Town to Pretoria Bloemfontein services in the timetable store as the matching schedule and fare band. Johannesburg is reached before Pretoria on the northbound corridor; arrival times below reflect that earlier stop.
+
+FARE OVERRIDE
+Pair: Cape Town to Johannesburg
+Departure: 17 Dec 2026 10:15am
+Arrival: 18 Dec 2026 06:15am
+Route: Cape Town to Johannesburg via Bloemfontein
+Full Flexi: 2020
+Flexi: 1850
+Saver: 1680
+
+FARE OVERRIDE
+Pair: Cape Town to Johannesburg
+Departure: 17 Dec 2026 13:00pm
+Arrival: 18 Dec 2026 09:00am
+Route: Cape Town to Johannesburg via Bloemfontein
+Full Flexi: 2450
+Flexi: 2100
+Saver: 1950
+
+FARE OVERRIDE
+Pair: Cape Town to Johannesburg
+Departure: 17 Dec 2026 17:00pm
+Arrival: 18 Dec 2026 11:45am
+Route: Express Cape Town to Johannesburg via Bloemfontein
+Full Flexi: 2520
+Flexi: 2220
+Saver: 2020
+
+FARE OVERRIDE
+Pair: Cape Town to Johannesburg
+Departure: 17 Dec 2026 18:00pm
+Arrival: 18 Dec 2026 13:30pm
+Route: Cape Town to Johannesburg via Bloemfontein
+Full Flexi: 2440
+Flexi: 2240
+Saver: 2080
+
+FARE OVERRIDE
+Pair: Cape Town to Johannesburg
+Departure: 17 Dec 2026 19:00pm
+Arrival: 18 Dec 2026 13:45pm
+Route: Express Cape Town to Johannesburg via Bloemfontein
+Full Flexi: 2800
+Flexi: 2600
+Saver: 2400

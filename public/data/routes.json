@@ -1584,6 +1584,54 @@
       }
     },
     {
+      "id": "cape-town-to-johannesburg-via-bloemfontein",
+      "name": "Cape Town to Johannesburg via Bloemfontein",
+      "lineName": "Cape Town to Johannesburg via Bloemfontein",
+      "serviceTier": "standard",
+      "lineOrigin": "Cape Town",
+      "lineDestination": "Johannesburg",
+      "via": [
+        "Bloemfontein"
+      ],
+      "operatorId": "mainliner",
+      "operatorSource": "inferred",
+      "fareProfilesByPair": {
+        "cape-town__johannesburg": {
+          "currency": "ZAR",
+          "sampleCount": 3,
+          "medianByClass": {
+            "flexi": 2100,
+            "fullFlexi": 2440,
+            "saver": 1950
+          },
+          "rangeByClass": {
+            "flexi": {
+              "min": 1850,
+              "max": 2240
+            },
+            "fullFlexi": {
+              "min": 2020,
+              "max": 2450
+            },
+            "saver": {
+              "min": 1680,
+              "max": 2080
+            }
+          }
+        }
+      },
+      "durationProfilesByPair": {
+        "cape-town__johannesburg": {
+          "sampleCount": 3,
+          "medianMin": 1200,
+          "rangeMin": {
+            "min": 1170,
+            "max": 1200
+          }
+        }
+      }
+    },
+    {
       "id": "cape-town-to-matatiele-via-kokstad",
       "name": "Cape Town to Matatiele via Kokstad",
       "lineName": "Cape Town to Matatiele via Kokstad",
@@ -6472,6 +6520,54 @@
           "rangeMin": {
             "min": 1460,
             "max": 1460
+          }
+        }
+      }
+    },
+    {
+      "id": "express-cape-town-to-johannesburg-via-bloemfontein",
+      "name": "Express Cape Town to Johannesburg via Bloemfontein",
+      "lineName": "Cape Town to Johannesburg via Bloemfontein",
+      "serviceTier": "express",
+      "lineOrigin": "Cape Town",
+      "lineDestination": "Johannesburg",
+      "via": [
+        "Bloemfontein"
+      ],
+      "operatorId": "mainliner-express",
+      "operatorSource": "inferred",
+      "fareProfilesByPair": {
+        "cape-town__johannesburg": {
+          "currency": "ZAR",
+          "sampleCount": 2,
+          "medianByClass": {
+            "flexi": 2410,
+            "fullFlexi": 2660,
+            "saver": 2210
+          },
+          "rangeByClass": {
+            "flexi": {
+              "min": 2220,
+              "max": 2600
+            },
+            "fullFlexi": {
+              "min": 2520,
+              "max": 2800
+            },
+            "saver": {
+              "min": 2020,
+              "max": 2400
+            }
+          }
+        }
+      },
+      "durationProfilesByPair": {
+        "cape-town__johannesburg": {
+          "sampleCount": 2,
+          "medianMin": 1125,
+          "rangeMin": {
+            "min": 1125,
+            "max": 1125
           }
         }
       }
