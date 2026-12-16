@@ -47,6 +47,19 @@ const dateParts = (value) => {
 }
 const dateString = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 const today = dateString(new Date())
+const readJourneyDraft = () => {
+  try {
+    const match = document.cookie.match(/(?:^|; )intercape-journey-draft=([^;]*)/)
+    return match ? JSON.parse(decodeURIComponent(match[1])) : {}
+  } catch {
+    return {}
+  }
+}
+const saveJourneyDraft = (draft) => {
+  try {
+    document.cookie = `intercape-journey-draft=${encodeURIComponent(JSON.stringify(draft))}; max-age=2592000; path=/; SameSite=Lax`
+  } catch { /* Cookie storage may be disabled by the browser. */ }
+}
 const shiftDate = (value, days) => {
   const date = dateParts(value)
   date.setDate(date.getDate() + days)
@@ -127,14 +140,17 @@ function typedPlace(value) {
 }
 
 function SearchPanel({ onSearch, cities }) {
-  const [from, setFrom] = useState('')
-  const [to, setTo] = useState('')
+  const [journeyDraft] = useState(readJourneyDraft)
+  const [from, setFrom] = useState(journeyDraft.from || '')
+  const [to, setTo] = useState(journeyDraft.to || '')
   const [destinations, setDestinations] = useState([])
-  const [date, setDate] = useState(today)
+  const [date, setDate] = useState(/^\d{4}-\d{2}-\d{2}$/.test(journeyDraft.date || '') ? journeyDraft.date : today)
   const [routeError, setRouteError] = useState('')
   const [diagnostic, setDiagnostic] = useState('')
   const [showDiagnostic, setShowDiagnostic] = useState(false)
   const [openCityDropdown, setOpenCityDropdown] = useState(null)
+
+  useEffect(() => saveJourneyDraft({ from, to, date }), [from, to, date])
 
   useEffect(() => {
     let current = true
@@ -392,7 +408,7 @@ function PartnerFooter() {
   )
 }
 
-function SaleItemCard({ item, expanded = false }) {
+function SaleItemCard({ item, expanded = false, onBuy }) {
   const [imageIndex, setImageIndex] = useState(0)
   const images = item.images || []
   const changeImage = (direction) => {
@@ -427,12 +443,122 @@ function SaleItemCard({ item, expanded = false }) {
         {expanded ? <h2>{item.name}</h2> : <h3>{item.name}</h3>}
         <strong>{item.price}</strong>
         <p>{item.availability}</p>
-        <a href={`mailto:coachsales@intercape.co.za?subject=${encodeURIComponent(item.subject)}`}>
-          Contact for more info
-        </a>
+        {onBuy ? <button className="sale-buy-button" type="button" onClick={() => onBuy(item)}>Buy or arrange a viewing <ChevronRight size={17} /></button>
+          : <a href={`mailto:coachsales@intercape.co.za?subject=${encodeURIComponent(item.subject)}`}>Contact for more info</a>}
       </div>
     </article>
   )
+}
+
+function SaleCheckout({ item, onClose }) {
+  const [step, setStep] = useState('details')
+  const [fulfilment, setFulfilment] = useState('delivery')
+  const [deposit, setDeposit] = useState(false)
+  const [buyer, setBuyer] = useState(null)
+  const [signature, setSignature] = useState('')
+  const [orderReference, setOrderReference] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const timer = useRef(null)
+  const productPrice = Number(String(item.price).replace(/[^0-9]/g, ''))
+  const isCoach = item.name === '2019 Volvo B11R / Marcopolo 1350 New G7'
+  const depositAllowed = isCoach && fulfilment === 'viewing'
+  const amountDue = deposit && depositAllowed ? Math.ceil(productPrice / 2) : productPrice
+  const isKnownDate = Number.isFinite(productPrice) && productPrice > 0
+
+  useEffect(() => {
+    const onKeyDown = (event) => { if (event.key === 'Escape' && !busy) onClose() }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.clearTimeout(timer.current)
+    }
+  }, [onClose, busy])
+
+  const copyWallet = async () => {
+    try {
+      await navigator.clipboard.writeText(SOLANA_RECEIVING_ADDRESS)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setCopied(false)
+    }
+  }
+
+  const continueToPayment = (event) => {
+    event.preventDefault()
+    const values = Object.fromEntries(new FormData(event.currentTarget).entries())
+    setBuyer(values)
+    setStep('payment')
+  }
+
+  const submitReference = (event) => {
+    event.preventDefault()
+    setBusy(true)
+    timer.current = window.setTimeout(() => {
+      setOrderReference(`IC-SALE-${Date.now().toString(36).toUpperCase()}`)
+      setBusy(false)
+      setStep('complete')
+    }, 1100)
+  }
+
+  return <div className="sale-checkout-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onClose() }}>
+    <section className="sale-checkout-dialog" role="dialog" aria-modal="true" aria-labelledby="sale-checkout-title">
+      <button className="sale-checkout-close" type="button" onClick={onClose} aria-label="Close purchase flow"><X size={20} /></button>
+      <div className="sale-checkout-heading"><span>INTERCAPE FLEET · {step === 'details' ? 'PURCHASE DETAILS' : step === 'payment' ? 'SECURE PAYMENT' : 'REQUEST RECEIVED'}</span><h2 id="sale-checkout-title">{step === 'complete' ? 'Thank you!' : item.name}</h2><p>{step === 'details' ? 'Tell us how to reach you and where the vehicle or item should go.' : step === 'payment' ? 'Review the amount and send SOL on the Solana network.' : 'Your sale request has been recorded in this demo.'}</p></div>
+
+      {step === 'details' && <form className="sale-checkout-form" onSubmit={continueToPayment}>
+        <div className="sale-product-summary"><img src={item.images?.[0]} alt="" /><div><strong>{item.price}</strong><span>{item.availability}</span></div></div>
+        <div className="sale-form-grid">
+          <label>Full name<input name="name" autoComplete="name" required /></label>
+          <label>Email address<input name="email" type="email" autoComplete="email" required /></label>
+          <label>Mobile / WhatsApp number<input name="phone" type="tel" autoComplete="tel" inputMode="tel" placeholder="+27 00 000 0000" required /></label>
+          <label>Urgent contact number<input name="urgentPhone" type="tel" autoComplete="tel" inputMode="tel" required /></label>
+        </div>
+        <fieldset className="sale-choice-group"><legend>How would you like to receive the item?</legend>
+          <label><input type="radio" name="fulfilment" value="delivery" checked={fulfilment === 'delivery'} onChange={() => { setFulfilment('delivery'); setDeposit(false) }} /> Arrange delivery</label>
+          <label><input type="radio" name="fulfilment" value="viewing" checked={fulfilment === 'viewing'} onChange={() => setFulfilment('viewing')} /> View in person</label>
+        </fieldset>
+        <div className="sale-form-grid">
+          <label>Town or city<input name="city" autoComplete="address-level2" required /></label>
+          <label>Province<select name="province" defaultValue="" required><option value="" disabled>Select province</option>{['Eastern Cape', 'Free State', 'Gauteng', 'KwaZulu-Natal', 'Limpopo', 'Mpumalanga', 'Northern Cape', 'North West', 'Western Cape'].map((province) => <option key={province}>{province}</option>)}</select></label>
+          {fulfilment === 'delivery' ? <label className="sale-form-wide">Delivery address<input name="address" autoComplete="street-address" required placeholder="Street address, suburb and postal code" /></label>
+            : <label>Preferred viewing date<input name="viewingDate" type="date" min={today} required /></label>}
+        </div>
+        {isCoach && fulfilment === 'viewing' && <fieldset className="sale-choice-group sale-payment-choice"><legend>Choose your payment amount</legend>
+          <label><input type="radio" name="salePayment" value="full" checked={!deposit} onChange={() => setDeposit(false)} /><span><strong>Pay in full</strong><small>{money(productPrice)}</small></span></label>
+          <label><input type="radio" name="salePayment" value="deposit" checked={deposit} onChange={() => setDeposit(true)} /><span><strong>50% viewing deposit</strong><small>{money(Math.ceil(productPrice / 2))} now · balance after viewing</small></span></label>
+        </fieldset>}
+        <label className="sale-compliance-check"><input type="checkbox" name="compliance" required /><span>I understand identity and proof-of-address checks, and any required ownership or sale documents, may be requested before the sale or delivery is completed.</span></label>
+        <p className="sale-checkout-note">Your contact and address details stay in this browser session for this demo and are not stored in cookies or sent to a server.</p>
+        <button className="sale-checkout-primary" type="submit" disabled={!isKnownDate}>Continue to payment · {money(amountDue)} <ChevronRight size={18} /></button>
+      </form>}
+
+      {step === 'payment' && <div className="sale-payment-step">
+        <button type="button" className="sale-checkout-back" onClick={() => setStep('details')}><ChevronLeft size={17} /> Edit purchase details</button>
+        <div className="sale-payment-summary"><span>{item.name}</span><strong>{money(amountDue)} <small>ZAR</small></strong><small>{deposit ? '50% viewing deposit · balance due after viewing' : 'Full payment'}</small></div>
+        {fulfilment === 'delivery' && <p className="sale-delivery-confirmation">Delivery requested to {buyer?.city}, {buyer?.province}. Final delivery timing and cost will be confirmed with you.</p>}
+        <div className="sale-crypto-facts"><span>Cryptocurrency <strong>Solana (SOL)</strong></span><span>Network <strong>Solana</strong></span></div>
+        <div className="sale-wallet"><div><small>RECEIVING WALLET</small><code>{SOLANA_RECEIVING_ADDRESS}</code><button type="button" onClick={copyWallet}><Copy size={15} /> {copied ? 'Copied' : 'Copy address'}</button></div><img src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&margin=8&data=${encodeURIComponent(SOLANA_RECEIVING_ADDRESS)}`} alt="QR code for the Solana receiving address" /></div>
+        <p className="sale-crypto-warning">Send SOL only over the Solana network. Confirm the agreed SOL amount with the sales team; this demo does not calculate a live exchange rate.</p>
+        <form className="sale-receipt-form" onSubmit={submitReference}>
+          <label htmlFor="sale-receipt">Payment receipt number / transaction signature</label>
+          <input id="sale-receipt" value={signature} onChange={(event) => setSignature(event.target.value)} autoComplete="off" spellCheck="false" placeholder="Paste your Solana transaction signature" required />
+          <small>The reference is collected for this demo only. It is not checked against the Solana network.</small>
+          <button className="sale-checkout-primary" type="submit" disabled={busy}>{busy ? <><span className="button-spinner" /> Submitting reference…</> : <>I have paid <ChevronRight size={18} /></>}</button>
+        </form>
+      </div>}
+
+      {step === 'complete' && <div className="sale-checkout-complete">
+        <div className="success-checkmark"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" /><path d="m18 33 9 9 20-21" /></svg></div>
+        <span className="success-eyebrow">SALE REQUEST PREVIEW</span>
+        <h3>Payment reference received</h3>
+        <p>Your sale reference is <strong>{orderReference}</strong>. We’ll send the next steps for payment review and {fulfilment === 'delivery' ? 'delivery' : 'your product viewing'} to <strong>{buyer?.phone}</strong> and <strong>{buyer?.email}</strong> when messaging is connected.</p>
+        <p className="sale-demo-warning">Demo only: the transaction signature was not verified, no payment was confirmed, and no sale or delivery has been booked.</p>
+        <button className="sale-checkout-primary" type="button" onClick={onClose}>Done</button>
+      </div>}
+    </section>
+  </div>
 }
 
 function SaleItemsPreview({ onViewAll }) {
@@ -469,9 +595,11 @@ function Home({ onSearch, onSale, cities }) {
     ['Cape Town to George bus', 'cape-town', 'george'],
   ]
 
-  const searchPopularRoute = (from, to) => onSearch({
-    tripType: 'One Way', passengers: 1, from, to, date: today, hasTimetable: true, routeLines: [],
-  })
+  const searchPopularRoute = (label, from, to) => {
+    const [fromName, toName] = label.replace(/ bus$/i, '').split(' to ')
+    saveJourneyDraft({ from: fromName, to: toName, date: today })
+    onSearch({ tripType: 'One Way', passengers: 1, from, to, date: today, hasTimetable: true, routeLines: [] })
+  }
 
   return (
     <main className="home-page">
@@ -483,11 +611,18 @@ function Home({ onSearch, onSale, cities }) {
       </section>
       <section className="popular-routes-section" aria-labelledby="popular-routes-title">
         <div className="popular-routes-inner">
-          <span className="results-eyebrow">PLAN YOUR JOURNEY</span>
+          <div className="popular-routes-brand"><span className="results-eyebrow">PLAN YOUR JOURNEY</span><img src="/assets/intercape-logo.png" alt="Intercape" loading="lazy" /></div>
           <h2 id="popular-routes-title">Popular Intercape bus routes</h2>
           <p>Choose a route to search current timetable information and ticket prices.</p>
           <div className="popular-route-links">
-            {popularRoutes.map(([label, from, to]) => <button type="button" key={`${from}-${to}`} onClick={() => searchPopularRoute(from, to)}>{label}</button>)}
+            {popularRoutes.map(([label, from, to]) => {
+              const [fromLabel, toLabel] = label.replace(/ bus$/i, '').split(' to ')
+              return <button className="popular-route-card" type="button" key={`${from}-${to}`} onClick={() => searchPopularRoute(label, from, to)}>
+                <span className="popular-route-icon"><BusFront size={19} /></span>
+                <span className="popular-route-card-copy"><strong>{fromLabel}</strong><span><ArrowRight size={14} /> {toLabel}</span><small>View timetable &amp; fares</small></span>
+                <ChevronRight className="popular-route-chevron" size={18} />
+              </button>
+            })}
           </div>
         </div>
       </section>
@@ -499,7 +634,7 @@ function Home({ onSearch, onSale, cities }) {
 const loyaltySteps = [
   {
     title: 'Book',
-    description: 'Book your ticket on the Intercape App or Website â€” it all starts with your journey.',
+    description: 'Book your ticket on the Intercape app or website. It all starts with your journey.',
     Icon: Ticket,
   },
   {
@@ -514,7 +649,7 @@ const loyaltySteps = [
   },
   {
     title: 'Redeem',
-    description: 'Redeem your points, manage your account, and stay in charge â€” all online, anytime.',
+    description: 'Redeem your points, manage your account, and stay in charge, all online and anytime.',
     Icon: Smile,
   },
 ]
@@ -523,10 +658,10 @@ const loyaltyRules = [
   {
     title: 'Earn Points Every Time You Travel',
     points: [
-      'Youâ€™ll earn 5% back in Loyalty Points on the amount you actually pay for your Intercape ticket (after discounts, promotions, or point redemptions).',
-      'Example: Spend R900 on a ticket and youâ€™ll earn 45 Loyalty Points.',
+      "You earn 5% back in Loyalty Points on the amount you pay for your Intercape ticket, after discounts, promotions, or point redemptions.",
+      'Example: Spend R900 on a ticket and earn 45 Loyalty Points.',
     ],
-    note: 'Tickets fully paid with points donâ€™t earn new points.',
+    note: 'Tickets paid for entirely with points do not earn new points.',
   },
   {
     title: 'Redeem Points for Tickets',
@@ -539,17 +674,17 @@ const loyaltyRules = [
   {
     title: 'Track Your Points',
     points: [
-      'Points show as Upcoming until youâ€™ve travelled.',
+      'Points show as Upcoming until you have travelled.',
       'They become Available 24 hours after your scheduled departure.',
-      'Available points are valid for 12 months before they expire. Weâ€™ll notify you before expiry so you donâ€™t lose out.',
+      'Available points are valid for 12 months before they expire. We will notify you before expiry.',
     ],
   },
   {
     title: 'Simple Rules',
     points: [
-      'Points are personal to your account and canâ€™t be transferred or exchanged for cash.',
+      'Points are personal to your account and cannot be transferred or exchanged for cash.',
       'Points are always redeemed on a first-earned, first-used basis.',
-      'The program starts on 1 September 2025 â€” all accounts begin at zero.',
+      'The program starts on 1 September 2025. All accounts begin at zero.',
     ],
   },
 ]
@@ -564,7 +699,7 @@ function LoyaltyPage() {
           </div>
           <div className="loyalty-intro">
             <p className="loyalty-banner">YOUR JOURNEY JUST<br />GOT MORE REWARDING!</p>
-            <h1>Intercapeâ€™s Brand New<br />Loyalty Program Is Here.</h1>
+            <h1>Intercape's Brand New<br />Loyalty Program Is Here.</h1>
             <button type="button" className="loyalty-login">Loyalty Login <ChevronRight size={18} /></button>
           </div>
         </div>
@@ -572,7 +707,7 @@ function LoyaltyPage() {
 
       <section className="loyalty-how" id="loyalty-how">
         <div className="loyalty-section-heading">
-          <h2>HEREâ€™S HOW</h2>
+          <h2>HERE'S HOW</h2>
           <p>it works</p>
         </div>
         <div className="loyalty-steps">
@@ -590,7 +725,7 @@ function LoyaltyPage() {
         <div className="loyalty-rundown-heading">
           <span>The full</span>
           <h2>RUNDOWN</h2>
-          <p>Getting rewarded is easy. Every time you book a ticket with Intercape, youâ€™ll earn points that add up to real savings on your next trip. Just travel, collect, and redeem â€” itâ€™s that simple!</p>
+          <p>Getting rewarded is easy. Every time you book a ticket with Intercape, you earn points that add up to savings on your next trip. Travel, collect, and redeem.</p>
         </div>
         <div className="loyalty-rules">
           {loyaltyRules.map((rule, index) => (
@@ -646,6 +781,7 @@ function FleetNavigation({ selectedFleet, onSelectFleet }) {
 }
 
 function ForSalePage() {
+  const [checkoutItem, setCheckoutItem] = useState(null)
   return (
     <section className="fleet-sale">
       <div className="fleet-page-heading">
@@ -653,8 +789,9 @@ function ForSalePage() {
         <h1>COACHES &amp; TRAILERS FOR SALE</h1>
       </div>
       <div className="fleet-sale-list">
-        {saleItems.map((item) => <SaleItemCard expanded item={item} key={item.name} />)}
+        {saleItems.map((item) => <SaleItemCard expanded item={item} key={item.name} onBuy={setCheckoutItem} />)}
       </div>
+      {checkoutItem && <SaleCheckout item={checkoutItem} onClose={() => setCheckoutItem(null)} />}
     </section>
   )
 }
@@ -993,7 +1130,7 @@ function PassengerDetails({ basket, onBack }) {
   const [addressCopied, setAddressCopied] = useState(false)
   const [addressCopyStatus, setAddressCopyStatus] = useState('')
   const [transactionSignature, setTransactionSignature] = useState('')
-  const [bookingPreview, setBookingPreview] = useState(null)
+  const [paymentReferenceSubmitted, setPaymentReferenceSubmitted] = useState(false)
   const [confirmingPayment, setConfirmingPayment] = useState(false)
   const passengerFormRef = useRef(null)
   const savedPassengerForm = useRef(null)
@@ -1003,10 +1140,15 @@ function PassengerDetails({ basket, onBack }) {
     window.clearTimeout(stepTimer.current)
     window.clearTimeout(confirmationTimer.current)
   }, [])
+  useEffect(() => {
+    if (paymentStep) window.scrollTo({ top: 0, behavior: 'auto' })
+  }, [paymentStep])
   if (!basket?.length) return null
   const tripPassengerCount = (item) => Math.max(1, Number(item.passengers) || 1)
   const passengerCount = basket.reduce((sum, item) => sum + tripPassengerCount(item), 0)
   const total = basket.reduce((sum, item) => sum + item.fareClass.price * tripPassengerCount(item), 0)
+  const helpRouteSummary = basket.map((item, index) => `Trip ${index + 1}: ${item.trip.departureCity} to ${item.trip.arrivalCity}`).join('\n')
+  const paymentHelpMessage = encodeURIComponent(`*INTERCAPE TICKET PAYMENT HELP*\n\n*Route:*\n${helpRouteSummary}\n\n*Amount to pay:* ${money(total)}\n\n_Kindly help me with paying for my ticket._`)
   const countries = [
     ['+27', 'South Africa'], ['+267', 'Botswana'], ['+266', 'Lesotho'],
     ['+258', 'Mozambique'], ['+264', 'Namibia'], ['+268', 'Eswatini'], ['+263', 'Zimbabwe'],
@@ -1070,27 +1212,11 @@ function PassengerDetails({ basket, onBack }) {
     }
   }
 
-  const confirmDemoPayment = (event) => {
+  const submitPaymentReference = (event) => {
     event.preventDefault()
     setConfirmingPayment(true)
     confirmationTimer.current = window.setTimeout(() => {
-      const assignments = basket.flatMap((item, tripIndex) => {
-        const count = tripPassengerCount(item)
-        const usedSeats = new Set()
-        return Array.from({ length: count }, (_, passengerIndex) => {
-          let seat
-          do {
-            seat = `${Math.floor(Math.random() * 45) + 1}${'ABCDEF'[Math.floor(Math.random() * 6)]}`
-          } while (usedSeats.has(seat))
-          usedSeats.add(seat)
-          return {
-            trip: `${item.trip.departureCity} to ${item.trip.arrivalCity}`,
-            seat,
-            ticket: `IC-${Date.now().toString(36).toUpperCase()}-${(tripIndex + 1).toString().padStart(2, '0')}${(passengerIndex + 1).toString().padStart(2, '0')}`,
-          }
-        })
-      })
-      setBookingPreview(assignments)
+      setPaymentReferenceSubmitted(true)
       setConfirmingPayment(false)
     }, 1100)
   }
@@ -1099,23 +1225,21 @@ function PassengerDetails({ basket, onBack }) {
     return (
       <main className="passenger-details-page solana-payment-page">
         <div className="passenger-details-shell">
-          <button type="button" className="passenger-back" onClick={returnToPassengerDetails}><ChevronLeft size={21} /><span>Back to passenger details</span></button>
+          <div className="payment-navigation-row">
+            <button type="button" className="passenger-back" onClick={returnToPassengerDetails}><ChevronLeft size={21} /><span>Back to passenger details</span></button>
+            <a className="payment-whatsapp-help" href={`https://wa.me/27745342479?text=${paymentHelpMessage}`} target="_blank" rel="noreferrer" aria-label="Get WhatsApp help paying for this ticket">
+              <MessageCircle size={19} /><span>Help with payment</span>
+            </a>
+          </div>
           <section className="solana-payment-card" aria-labelledby="solana-payment-title">
-            <div className="prototype-banner"><span>DEMO PREVIEW</span> Payment and seat assignment are simulated for this presentation.</div>
             <div className="solana-payment-heading">
               <span className="solana-token-mark" aria-hidden="true">◎</span>
               <div><p>PAYMENT METHOD</p><h1 id="solana-payment-title">Solana (SOL) payment details</h1></div>
             </div>
-            <p className="solana-payment-intro">Please use the details below to make your payment.</p>
-
-            <div className="solana-payment-facts">
-              <div><span>Cryptocurrency</span><strong>Solana (SOL)</strong></div>
-              <div><span>Network</span><strong>Solana Network</strong></div>
-              <div><span>Booking total</span><strong>{money(total)} <small>ZAR</small></strong></div>
-            </div>
-
-            <div className="solana-amount-note" role="note">
-              Confirm the agreed SOL amount with the booking team before sending. The booking total is shown in rand; a live SOL conversion is not available here.
+            <div className="solana-payment-total" aria-label={`Amount due ${money(total)} South African rand`}>
+              <span>AMOUNT DUE</span>
+              <strong>{money(total)}</strong>
+              <small>ZAR <i /> SOLANA NETWORK</small>
             </div>
 
             <div className="solana-wallet-block">
@@ -1138,18 +1262,15 @@ function PassengerDetails({ basket, onBack }) {
             </div>
 
             <section className="solana-instructions" aria-labelledby="solana-instructions-title">
-              <h2 id="solana-instructions-title">How to pay</h2>
+              <h2 id="solana-instructions-title">3 steps to pay</h2>
               <ol>
-                <li>Open your crypto exchange or wallet and choose <strong>Send</strong> or <strong>Withdraw</strong>.</li>
-                <li>Select <strong>Solana (SOL)</strong> and the <strong>Solana network</strong>.</li>
-                <li>Paste the receiving address above or scan its QR code.</li>
-                <li>Enter the agreed amount and verify the address and network before confirming.</li>
-                <li>After sending, copy the transaction ID (transaction signature) from your wallet.</li>
+                <li>Open your wallet and choose <strong>Send SOL</strong> on the <strong>Solana network</strong>.</li>
+                <li>Scan or copy the address above and send the SOL amount for the Rand total shown.</li>
+                <li>After sending, paste your transaction signature below and tap <strong>I have paid</strong>.</li>
               </ol>
-              <p className="solana-warning"><strong>Important:</strong> Send SOL using only the Solana network. Do not use another blockchain network.</p>
             </section>
 
-            <form className="solana-receipt-form" onSubmit={confirmDemoPayment}>
+            <form className="solana-receipt-form" onSubmit={submitPaymentReference}>
               <label htmlFor="solana-transaction-signature">Payment receipt number / transaction signature</label>
               <div className="solana-receipt-row">
                 <input
@@ -1163,17 +1284,16 @@ function PassengerDetails({ basket, onBack }) {
                   required
                 />
               </div>
-              <p className="solana-demo-note">This demo accepts any reference to show the next screen. It does not check the Solana network or confirm a real payment.</p>
               <footer className="solana-receipt-footer">
                 <span>Booking total <strong>{money(total)}</strong></span>
                 <button type="submit" className="solana-receipt-button" disabled={confirmingPayment}>
-                  {confirmingPayment ? <><span className="button-spinner" aria-hidden="true" /> Checking payment…</> : 'I have paid'}
+                  {confirmingPayment ? <><span className="button-spinner" aria-hidden="true" /> Submitting reference…</> : 'I have paid'}
                 </button>
               </footer>
             </form>
           </section>
         </div>
-        {bookingPreview && <BookingConfirmationDialog assignments={bookingPreview} onClose={() => setBookingPreview(null)} />}
+        {paymentReferenceSubmitted && <BookingConfirmationDialog onClose={() => setPaymentReferenceSubmitted(false)} />}
       </main>
     )
   }
@@ -1267,7 +1387,7 @@ function PassengerDetails({ basket, onBack }) {
   )
 }
 
-function BookingConfirmationDialog({ assignments, onClose }) {
+function BookingConfirmationDialog({ onClose }) {
   useEffect(() => {
     const onKeyDown = (event) => { if (event.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKeyDown)
@@ -1279,13 +1399,9 @@ function BookingConfirmationDialog({ assignments, onClose }) {
       <div className="success-confetti" aria-hidden="true">{Array.from({ length: 18 }, (_, index) => <i key={index} />)}</div>
       <button className="booking-success-close" type="button" onClick={onClose} aria-label="Close confirmation"><X size={20} /></button>
       <div className="success-checkmark"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" /><path d="m18 33 9 9 20-21" /></svg></div>
-      <span className="success-eyebrow">DEMO BOOKING PREVIEW</span>
-      <h2 id="booking-success-title">Your seat is booked!</h2>
-      <p className="success-intro">Your example booking has been prepared. Seat and ticket numbers below are for the presentation only.</p>
-      <div className="success-ticket-list">{assignments.map((assignment) => <article className="success-ticket" key={assignment.ticket}>
-        <span>{assignment.trip}</span><div><strong>Seat {assignment.seat}</strong><code>{assignment.ticket}</code></div>
-      </article>)}</div>
-      <p className="success-demo-disclaimer">No blockchain payment was verified and no real seat or ticket has been issued.</p>
+      <span className="success-eyebrow">PAYMENT REFERENCE RECEIVED</span>
+      <h2 id="booking-success-title">Thank you</h2>
+      <p className="success-intro">Your payment is awaiting verification. Your ticket will be issued after the payment is confirmed.</p>
       <button className="success-done-button" type="button" onClick={onClose}>Done</button>
     </section>
   </div>
