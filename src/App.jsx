@@ -458,13 +458,43 @@ function SaleItemsPreview({ onViewAll }) {
 }
 
 function Home({ onSearch, onSale, cities }) {
+  const popularRoutes = [
+    ['Johannesburg to Cape Town bus', 'johannesburg', 'cape-town'],
+    ['Cape Town to Johannesburg bus', 'cape-town', 'johannesburg'],
+    ['Johannesburg to Durban bus', 'johannesburg', 'durban'],
+    ['Durban to Johannesburg bus', 'durban', 'johannesburg'],
+    ['Johannesburg to East London bus', 'johannesburg', 'east-london'],
+    ['Johannesburg to Mthatha bus', 'johannesburg', 'mthatha'],
+    ['Cape Town to Durban bus', 'cape-town', 'durban'],
+    ['Johannesburg to Gqeberha bus', 'johannesburg', 'port-elizabeth'],
+    ['Pretoria to Durban bus', 'pretoria', 'durban'],
+    ['Cape Town to Mthatha bus', 'cape-town', 'mthatha'],
+    ['Johannesburg to Bloemfontein bus', 'johannesburg', 'bloemfontein'],
+    ['Johannesburg to Polokwane bus', 'johannesburg', 'polokwane'],
+    ['Cape Town to George bus', 'cape-town', 'george'],
+  ]
+
+  const searchPopularRoute = (from, to) => onSearch({
+    tripType: 'One Way', passengers: 1, from, to, date: today, hasTimetable: true, routeLines: [],
+  })
+
   return (
     <main className="home-page">
       <section className="search-hero">
         <div className="search-hero-curve" />
-        <h1>Route Search</h1>
+        <h1>Search Intercape Bus Routes</h1>
         <SearchPanel onSearch={onSearch} cities={cities} />
         <p className="pricing-note">Intercape has a dynamic pricing model. There will be demand-driven price fluctuations. Please refer to our <a href="#terms">T&amp;Cs</a> for further information.</p>
+      </section>
+      <section className="popular-routes-section" aria-labelledby="popular-routes-title">
+        <div className="popular-routes-inner">
+          <span className="results-eyebrow">PLAN YOUR JOURNEY</span>
+          <h2 id="popular-routes-title">Popular Intercape bus routes</h2>
+          <p>Choose a route to search current timetable information and ticket prices.</p>
+          <div className="popular-route-links">
+            {popularRoutes.map(([label, from, to]) => <button type="button" key={`${from}-${to}`} onClick={() => searchPopularRoute(from, to)}>{label}</button>)}
+          </div>
+        </div>
       </section>
       <SaleItemsPreview onViewAll={onSale} />
     </main>
@@ -860,7 +890,7 @@ function Results({ search, onChangeSearch, onSelectDate, trips, dayStrip, routeE
                 onClick={() => onSelectDate(date)}
               >
                 <span>{resultDate(date)}</span>
-                <strong>{Number.isFinite(fare) ? money(fare) : '—'}</strong>
+                <strong>{tripLoading ? <span className="shimmer-line shimmer-fare" aria-hidden="true" /> : Number.isFinite(fare) ? money(fare) : '—'}</strong>
               </button>
             )
           })}
@@ -878,7 +908,7 @@ function Results({ search, onChangeSearch, onSelectDate, trips, dayStrip, routeE
 
         <div className="trip-list">
           {tripLoading
-            ? <p className="no-trips">Loading route dataâ€¦</p>
+            ? <ResultsSkeleton />
             : trips.length
               ? trips.map((trip) => <TripCard key={trip.id} trip={trip} passengers={passengers} onSelectFare={onSelectFare} />)
               : <p className="no-trips">Timetable issue detected for this route and date.</p>}
@@ -895,6 +925,18 @@ function Results({ search, onChangeSearch, onSelectDate, trips, dayStrip, routeE
       </footer>
     </main>
   )
+}
+
+function ResultsSkeleton() {
+  return <div className="results-skeleton-list" role="status" aria-label="Loading available trips">
+    {Array.from({ length: 3 }, (_, index) => <article className="results-skeleton-card" key={index}>
+      <div className="skeleton-trip-heading"><span className="shimmer-block shimmer-logo" /><span className="shimmer-block shimmer-title" /></div>
+      <div className="skeleton-trip-route"><span className="shimmer-block" /><span className="shimmer-block" /><span className="shimmer-block" /></div>
+      <div className="skeleton-trip-details"><span className="shimmer-block" /><span className="shimmer-block" /></div>
+      <div className="skeleton-trip-fares"><span className="shimmer-block" /><span className="shimmer-block" /><span className="shimmer-block" /></div>
+    </article>)}
+    <span className="sr-only">Loading available trips and fares</span>
+  </div>
 }
 
 function BasketSummary({ basket, onRemoveTrip, onChangePassengers, onAddTrip, onContinue }) {
@@ -952,12 +994,20 @@ function BasketSummary({ basket, onRemoveTrip, onChangePassengers, onAddTrip, on
 function PassengerDetails({ basket, onBack }) {
   const [submitted, setSubmitted] = useState(false)
   const [paymentStep, setPaymentStep] = useState(false)
+  const [paymentLoading, setPaymentLoading] = useState(false)
   const [addressCopied, setAddressCopied] = useState(false)
   const [addressCopyStatus, setAddressCopyStatus] = useState('')
   const [transactionSignature, setTransactionSignature] = useState('')
-  const [receiptSubmitted, setReceiptSubmitted] = useState(false)
+  const [bookingPreview, setBookingPreview] = useState(null)
+  const [confirmingPayment, setConfirmingPayment] = useState(false)
   const passengerFormRef = useRef(null)
   const savedPassengerForm = useRef(null)
+  const stepTimer = useRef(null)
+  const confirmationTimer = useRef(null)
+  useEffect(() => () => {
+    window.clearTimeout(stepTimer.current)
+    window.clearTimeout(confirmationTimer.current)
+  }, [])
   if (!basket?.length) return null
   const tripPassengerCount = (item) => Math.max(1, Number(item.passengers) || 1)
   const passengerCount = basket.reduce((sum, item) => sum + tripPassengerCount(item), 0)
@@ -991,7 +1041,11 @@ function PassengerDetails({ basket, onBack }) {
     event.preventDefault()
     savedPassengerForm.current = Object.fromEntries(new FormData(event.currentTarget).entries())
     setSubmitted(true)
-    setPaymentStep(true)
+    setPaymentLoading(true)
+    stepTimer.current = window.setTimeout(() => {
+      setPaymentLoading(false)
+      setPaymentStep(true)
+    }, 900)
   }
 
   const returnToPassengerDetails = () => {
@@ -1021,12 +1075,38 @@ function PassengerDetails({ basket, onBack }) {
     }
   }
 
+  const confirmDemoPayment = (event) => {
+    event.preventDefault()
+    setConfirmingPayment(true)
+    confirmationTimer.current = window.setTimeout(() => {
+      const assignments = basket.flatMap((item, tripIndex) => {
+        const count = tripPassengerCount(item)
+        const usedSeats = new Set()
+        return Array.from({ length: count }, (_, passengerIndex) => {
+          let seat
+          do {
+            seat = `${Math.floor(Math.random() * 45) + 1}${'ABCDEF'[Math.floor(Math.random() * 6)]}`
+          } while (usedSeats.has(seat))
+          usedSeats.add(seat)
+          return {
+            trip: `${item.trip.departureCity} to ${item.trip.arrivalCity}`,
+            seat,
+            ticket: `IC-${Date.now().toString(36).toUpperCase()}-${(tripIndex + 1).toString().padStart(2, '0')}${(passengerIndex + 1).toString().padStart(2, '0')}`,
+          }
+        })
+      })
+      setBookingPreview(assignments)
+      setConfirmingPayment(false)
+    }, 1100)
+  }
+
   if (paymentStep) {
     return (
       <main className="passenger-details-page solana-payment-page">
         <div className="passenger-details-shell">
           <button type="button" className="passenger-back" onClick={returnToPassengerDetails}><ChevronLeft size={21} /><span>Back to passenger details</span></button>
           <section className="solana-payment-card" aria-labelledby="solana-payment-title">
+            <div className="prototype-banner"><span>DEMO PREVIEW</span> Payment and seat assignment are simulated for this presentation.</div>
             <div className="solana-payment-heading">
               <span className="solana-token-mark" aria-hidden="true">◎</span>
               <div><p>PAYMENT METHOD</p><h1 id="solana-payment-title">Solana (SOL) payment details</h1></div>
@@ -1074,7 +1154,7 @@ function PassengerDetails({ basket, onBack }) {
               <p className="solana-warning"><strong>Important:</strong> Send SOL using only the Solana network. Do not use another blockchain network.</p>
             </section>
 
-            <form className="solana-receipt-form" onSubmit={(event) => { event.preventDefault(); setReceiptSubmitted(true) }}>
+            <form className="solana-receipt-form" onSubmit={confirmDemoPayment}>
               <label htmlFor="solana-transaction-signature">Payment receipt number / transaction signature</label>
               <div className="solana-receipt-row">
                 <input
@@ -1084,15 +1164,21 @@ function PassengerDetails({ basket, onBack }) {
                   spellCheck="false"
                   placeholder="Paste your transaction signature"
                   value={transactionSignature}
-                  onChange={(event) => { setTransactionSignature(event.target.value); setReceiptSubmitted(false) }}
+                  onChange={(event) => setTransactionSignature(event.target.value)}
                   required
                 />
-                <button type="submit" className="solana-receipt-button">I have paid</button>
               </div>
-              {receiptSubmitted && <p className="solana-receipt-status" role="status">Reference captured in this session. The payment still needs manual verification before the booking is confirmed.</p>}
+              <p className="solana-demo-note">This demo accepts any reference to show the next screen. It does not check the Solana network or confirm a real payment.</p>
+              <footer className="solana-receipt-footer">
+                <span>Booking total <strong>{money(total)}</strong></span>
+                <button type="submit" className="solana-receipt-button" disabled={confirmingPayment}>
+                  {confirmingPayment ? <><span className="button-spinner" aria-hidden="true" /> Checking payment…</> : 'I have paid'}
+                </button>
+              </footer>
             </form>
           </section>
         </div>
+        {bookingPreview && <BookingConfirmationDialog assignments={bookingPreview} onClose={() => setBookingPreview(null)} />}
       </main>
     )
   }
@@ -1175,12 +1261,39 @@ function PassengerDetails({ basket, onBack }) {
           {submitted && <p className="passenger-submit-message" role="status">Your passenger details are complete.</p>}
           <footer className="passenger-fixed-footer">
             <label className="passenger-terms"><input type="checkbox" name="acceptTerms" defaultChecked required /><span>I Accept the <a href="https://www.intercape.co.za/terms-and-conditions/" target="_blank" rel="noreferrer">Terms &amp; Conditions and Exclusion of Liability</a></span></label>
-            <button type="submit" className="passenger-payment-button">Select Payment Method</button>
+            <button type="submit" className="passenger-payment-button" disabled={paymentLoading}>Select Payment Method</button>
           </footer>
         </form>
       </div>
+      {paymentLoading && <div className="payment-loading-backdrop" role="status" aria-live="polite">
+        <div className="payment-loading-card"><span className="loading-dots"><i /><i /><i /></span><strong>Preparing your payment options</strong><span>Just a moment while we get things ready…</span></div>
+      </div>}
     </main>
   )
+}
+
+function BookingConfirmationDialog({ assignments, onClose }) {
+  useEffect(() => {
+    const onKeyDown = (event) => { if (event.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [onClose])
+
+  return <div className="booking-success-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+    <section className="booking-success-dialog" role="dialog" aria-modal="true" aria-labelledby="booking-success-title">
+      <div className="success-confetti" aria-hidden="true">{Array.from({ length: 18 }, (_, index) => <i key={index} />)}</div>
+      <button className="booking-success-close" type="button" onClick={onClose} aria-label="Close confirmation"><X size={20} /></button>
+      <div className="success-checkmark"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" /><path d="m18 33 9 9 20-21" /></svg></div>
+      <span className="success-eyebrow">DEMO BOOKING PREVIEW</span>
+      <h2 id="booking-success-title">Your seat is booked!</h2>
+      <p className="success-intro">Your example booking has been prepared. Seat and ticket numbers below are for the presentation only.</p>
+      <div className="success-ticket-list">{assignments.map((assignment) => <article className="success-ticket" key={assignment.ticket}>
+        <span>{assignment.trip}</span><div><strong>Seat {assignment.seat}</strong><code>{assignment.ticket}</code></div>
+      </article>)}</div>
+      <p className="success-demo-disclaimer">No blockchain payment was verified and no real seat or ticket has been issued.</p>
+      <button className="success-done-button" type="button" onClick={onClose}>Done</button>
+    </section>
+  </div>
 }
 
 function tripDateLabel(value) {
