@@ -33,7 +33,8 @@ import TripCard from './components/TripCard'
 import { money, resultDate } from './utils/formatters'
 import './App.css'
 
-const WHATSAPP_URL = 'https://wa.me/254745342479?text=Hello%20Intercape%2C%20I%20need%20assistance%20with%20my%20journey.'
+const WHATSAPP_NUMBER = '27745342479'
+const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Hello, I need assistance with my journey.')}`
 const SOLANA_RECEIVING_ADDRESS = 'bARRK7ZUfSrkoKP593Sq2Sp9e2NQfmVVREyLsirS89R'
 const shortDate = (value) => {
   const [yearValue, month, day] = value.split('-').map(Number)
@@ -993,6 +994,20 @@ function Results({ search, onChangeSearch, onSelectDate, trips, dayStrip, routeE
       ? day.lowestFare
       : lowest
   ), null)
+  const whatsappMessage = [
+    `Hello, please help me book ${cityName(search.from)} to ${cityName(search.to)}.`,
+    `Travel date: ${dateLabel} (${search.date})`,
+    `Passengers: ${passengers}`,
+    'Available departures and displayed fares:',
+    ...trips.map((trip) => {
+      const fares = trip.fareClasses?.filter((fare) => Number.isFinite(fare.price)) || []
+      const fareText = fares.length
+        ? fares.map((fare) => `${fare.name} ${money(fare.price)} per passenger`).join(', ')
+        : `From ${money(trip.price)} per passenger`
+      return `• ${trip.departureTime} ${trip.departureCity} to ${trip.arrivalCity}; ${trip.routeDescription}; ${fareText}`
+    }),
+  ].join('\n')
+  const chatUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(whatsappMessage)}`
 
   return (
     <main className="results-page">
@@ -1060,7 +1075,7 @@ function Results({ search, onChangeSearch, onSelectDate, trips, dayStrip, routeE
         <small>{passengers} Passenger{passengers === 1 ? '' : 's'}</small>
         <div className="footer-actions">
           <button type="button" className="book-button" onClick={onChangeSearch}>Change Search</button>
-          <button type="button" className="chat-button">Chat <CircleUserRound size={20} /></button>
+          <a className="chat-button" href={chatUrl} target="_blank" rel="noreferrer">Chat <CircleUserRound size={20} /></a>
         </div>
       </footer>
     </main>
