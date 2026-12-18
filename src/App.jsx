@@ -539,10 +539,7 @@ function SaleCheckout({ item, onClose }) {
   const [signature, setSignature] = useState('')
   const [signatureError, setSignatureError] = useState('')
   const [signatureRejected, setSignatureRejected] = useState(false)
-  const [orderReference, setOrderReference] = useState('')
-  const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
-  const timer = useRef(null)
   const productPrice = Number(String(item.price).replace(/[^0-9]/g, ''))
   const isCoach = item.name === '2019 Volvo B11R / Marcopolo 1350 New G7'
   const depositAllowed = isCoach && fulfilment === 'viewing'
@@ -550,13 +547,10 @@ function SaleCheckout({ item, onClose }) {
   const isKnownDate = Number.isFinite(productPrice) && productPrice > 0
 
   useEffect(() => {
-    const onKeyDown = (event) => { if (event.key === 'Escape' && !busy) onClose() }
+    const onKeyDown = (event) => { if (event.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKeyDown)
-    return () => {
-      window.removeEventListener('keydown', onKeyDown)
-      window.clearTimeout(timer.current)
-    }
-  }, [onClose, busy])
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [onClose])
 
   const copyWallet = async () => {
     try {
@@ -573,6 +567,11 @@ function SaleCheckout({ item, onClose }) {
     const values = Object.fromEntries(new FormData(event.currentTarget).entries())
     setBuyer(values)
     setStep('payment')
+  }
+
+  const continueToReceipt = () => {
+    setSignatureError('')
+    setStep('receipt')
   }
 
   const sendWhatsAppInquiry = (form) => {
@@ -613,12 +612,7 @@ function SaleCheckout({ item, onClose }) {
       return
     }
     setSignatureError('')
-    setBusy(true)
-    timer.current = window.setTimeout(() => {
-      setOrderReference(`IC-SALE-${Date.now().toString(36).toUpperCase()}`)
-      setBusy(false)
-      setStep('complete')
-    }, 1100)
+    setStep('complete')
   }
 
   const paymentWhatsAppMessage = encodeURIComponent([
@@ -628,7 +622,6 @@ function SaleCheckout({ item, onClose }) {
     `*Amount paid:* ${money(amountDue)}`,
     `*Payment method:* Solana (SOL)`,
     `*Transaction signature:* ${signature}`,
-    `*Reference:* ${orderReference}`,
     '',
     '*CUSTOMER*',
     `- Name: ${buyer?.name || ''}`,
@@ -656,13 +649,13 @@ function SaleCheckout({ item, onClose }) {
     '━━━━━━━━━━━━━━━━━━',
   ].join('\n'))
 
-  return <div className="sale-checkout-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onClose() }}>
+  return <div className="sale-checkout-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
     <section className="sale-checkout-dialog" role="dialog" aria-modal="true" aria-labelledby="sale-checkout-title">
       <button className="sale-checkout-close" type="button" onClick={onClose} aria-label="Close purchase flow"><X size={20} /></button>
-      <div className="sale-checkout-heading"><span>INTERCAPE FLEET · {step === 'details' ? 'PURCHASE DETAILS' : step === 'payment' ? 'SECURE PAYMENT' : 'PAYMENT REFERENCE'}</span><h2 id="sale-checkout-title">{step === 'complete' ? 'Thank you!' : item.name}</h2><p>{step === 'details' ? 'Add your contact and fulfilment details. Continue to payment or send an enquiry to our team.' : step === 'payment' ? 'Review the amount and send SOL on the Solana network.' : 'Your signature format has been checked. The Solana transaction still needs team verification.'}</p></div>
-      <div className="sale-progress" role="progressbar" aria-label="Purchase progress" aria-valuemin="1" aria-valuemax="3" aria-valuenow={step === 'details' ? 1 : step === 'payment' ? 2 : 3}>
-        <div className="sale-progress-track"><span style={{ width: step === 'details' ? '34%' : step === 'payment' ? '68%' : '100%' }} /></div>
-        <div className="sale-progress-labels"><span className={step === 'details' ? 'active' : 'done'}>Your details</span><span className={step === 'payment' ? 'active' : step === 'complete' ? 'done' : ''}>Payment</span><span className={step === 'complete' ? 'done' : ''}>Verification</span></div>
+      <div className="sale-checkout-heading"><span>INTERCAPE FLEET · {step === 'details' ? 'PURCHASE DETAILS' : step === 'payment' ? 'SECURE PAYMENT' : step === 'receipt' ? 'PAYMENT RECEIPT' : step === 'complete' ? 'RECEIPT FORMAT CHECK' : 'PAYMENT REFERENCE'}</span><h2 id="sale-checkout-title">{step === 'complete' ? 'Thank you!' : item.name}</h2><p>{step === 'details' ? 'Add your contact and fulfilment details. Continue to payment or send an enquiry to our team.' : step === 'payment' ? 'Use these details to make your Solana payment. You can enter the transaction signature after you have paid.' : step === 'receipt' ? 'Paste the transaction signature from your Solana wallet. We’ll check its format, then our team will verify the payment.' : 'Your signature format has been checked. The Solana transaction still needs team verification.'}</p></div>
+      <div className="sale-progress" role="progressbar" aria-label="Purchase progress" aria-valuemin="1" aria-valuemax="4" aria-valuenow={step === 'details' ? 1 : step === 'payment' ? 2 : step === 'receipt' ? 3 : 4}>
+        <div className="sale-progress-track"><span style={{ width: step === 'details' ? '25%' : step === 'payment' ? '50%' : step === 'receipt' ? '75%' : '100%' }} /></div>
+        <div className="sale-progress-labels"><span className={step === 'details' ? 'active' : 'done'}>Your details</span><span className={step === 'payment' ? 'active' : step === 'receipt' || step === 'complete' ? 'done' : ''}>Payment</span><span className={step === 'receipt' ? 'active' : step === 'complete' ? 'done' : ''}>Receipt</span><span className={step === 'complete' ? 'done' : ''}>Verification</span></div>
       </div>
 
       {step === 'details' && <form className="sale-checkout-form" onSubmit={continueToPayment}>
@@ -699,19 +692,27 @@ function SaleCheckout({ item, onClose }) {
         <div className="sale-crypto-facts"><span>Cryptocurrency <strong>Solana (SOL)</strong></span><span>Network <strong>Solana</strong></span></div>
         <div className="sale-wallet"><div><small>RECEIVING WALLET</small><code>{SOLANA_RECEIVING_ADDRESS}</code><button type="button" onClick={copyWallet}><Copy size={15} /> {copied ? 'Copied' : 'Copy address'}</button></div><WalletQr size={150} /></div>
         <p className="sale-crypto-warning">Send SOL only over the Solana network. Confirm the agreed SOL amount with the sales team; this demo does not calculate a live exchange rate.</p>
+        <div className="sale-payment-next-step"><span>After sending the payment</span><p>Return here and enter the transaction signature from your wallet. We’ll show the receipt step separately.</p></div>
+        <button className="sale-checkout-primary" type="button" onClick={continueToReceipt}>I’ve sent payment <ChevronRight size={18} /></button>
+      </div>}
+
+      {step === 'receipt' && <div className="sale-payment-step sale-receipt-step">
+        <button type="button" className="sale-checkout-back" onClick={() => setStep('payment')}><ChevronLeft size={17} /> Back to payment instructions</button>
+        <div className="sale-payment-summary"><span>Receipt for {item.name}</span><strong>{money(amountDue)} <small>ZAR</small></strong><small>Solana network · {deposit ? '50% viewing deposit' : 'Full payment'}</small></div>
         <form className="sale-receipt-form" onSubmit={submitReference}>
-          <label htmlFor="sale-receipt">Payment receipt number / transaction signature</label>
-          <input id="sale-receipt" value={signature} onChange={(event) => { setSignature(event.target.value); setSignatureError('') }} autoComplete="off" spellCheck="false" placeholder="Paste your Solana transaction signature" required aria-invalid={Boolean(signatureError)} aria-describedby="sale-receipt-help" />
-          <small id="sale-receipt-help">We check the signature format here. The sales team must verify the transaction on Solana before confirming your purchase.</small>
+          <label htmlFor="sale-receipt">Solana transaction signature</label>
+          <p className="sale-receipt-instructions">Open your wallet’s transaction history, choose this payment, and copy its transaction signature. Paste it below exactly as shown.</p>
+          <input id="sale-receipt" value={signature} onChange={(event) => { setSignature(event.target.value); setSignatureError('') }} autoComplete="off" spellCheck="false" placeholder="Paste transaction signature" required aria-invalid={Boolean(signatureError)} aria-describedby="sale-receipt-help" />
+          <small id="sale-receipt-help">A valid Solana signature is 87–88 Base58 characters. This format check does not confirm payment; our team verifies the transaction on-chain.</small>
           {signatureError && <span className="receipt-validation-error" role="alert">{signatureError}</span>}
-          <button className="sale-checkout-primary" type="submit" disabled={busy}>{busy ? <><span className="button-spinner" /> Submitting reference…</> : <>I have paid <ChevronRight size={18} /></>}</button>
+          <button className="sale-checkout-primary" type="submit">Continue <ChevronRight size={18} /></button>
         </form>
       </div>}
 
       {step === 'complete' && <div className="sale-checkout-complete">
         <div className="success-checkmark"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" /><path d="m18 33 9 9 20-21" /></svg></div>
-        <span className="success-eyebrow">REFERENCE {orderReference}</span>
-        <h3>Payment details ready to verify</h3>
+        <span className="success-eyebrow">SIGNATURE FORMAT ACCEPTED</span>
+        <h3>Congratulations, {buyer?.name || 'your receipt is ready'}</h3>
         <p>We checked the signature format only; we have not verified the transaction on Solana. Send the receipt summary to our sales team so they can verify payment and contact you at <strong>{buyer?.phone}</strong>.</p>
         <div className="sale-receipt-card"><span><b>Product</b><i>{item.name}</i></span><span><b>Amount</b><i>{money(amountDue)}</i></span><span><b>Transaction</b><i>{signature}</i></span></div>
         <a className="sale-checkout-whatsapp" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${paymentWhatsAppMessage}`} target="_blank" rel="noreferrer"><MessageCircle size={17} /> Send receipt to sales on WhatsApp</a>

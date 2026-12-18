@@ -5946,6 +5946,12 @@ select:focus-visible {
 .sale-progress-labels { display: flex; justify-content: space-between; margin-top: 7px; color: #9b9390; font-size: 10px; }
 .sale-progress-labels .active { color: #a94712; font-weight: 800; }
 .sale-progress-labels .done { color: #19805d; font-weight: 750; }
+.sale-payment-next-step { margin: 14px 0 2px; padding: 12px 14px; border-left: 3px solid var(--intercape-orange); border-radius: 0 10px 10px 0; background: #fff8f2; }
+.sale-payment-next-step span { color: #393334; font-size: 12px; font-weight: 800; }
+.sale-payment-next-step p, .sale-receipt-instructions { margin: 4px 0 0; color: #6c6666; font-size: 11px; line-height: 1.55; }
+.sale-receipt-step .sale-payment-summary { margin-top: 15px; }
+.sale-receipt-form > label { font-size: 13px; }
+.sale-receipt-form > input { min-height: 50px; font-size: 13px; }
 .sale-checkout-whatsapp { width: 100%; min-height: 45px; margin-top: 9px; padding: 10px 15px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #168c63; border-radius: 999px; background: #fff; color: #13764f; font: inherit; font-size: 12px; font-weight: 800; text-align: center; text-decoration: none; cursor: pointer; }
 .sale-checkout-whatsapp:hover { background: #effaf5; }
 .sale-receipt-card { margin: 14px 0; padding: 12px; display: grid; gap: 8px; border: 1px solid #eee8e3; border-radius: 12px; background: #fffaf6; text-align: left; }
