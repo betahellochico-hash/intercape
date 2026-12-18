@@ -37,6 +37,7 @@ import './App.css'
 const WHATSAPP_NUMBER = '19139903930'
 const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Hello, I need assistance with my journey.')}`
 const USDT_SOLANA_RECEIVING_ADDRESS = 'bARRK7ZUfSrkoKP593Sq2Sp9e2NQfmVVREyLsirS89R'
+const WHATSAPP_HANDOFF_EVENT = 'intercape:whatsapp-handoff'
 const BOOKING_BASKET_KEY = 'blubus.booking.basket'
 const PASSENGER_DETAILS_KEY = 'blubus.booking.passenger-details'
 const BOOKING_SCREEN_KEY = 'blubus.booking.screen'
@@ -59,6 +60,86 @@ const safeSessionRemove = (key) => {
   try { if (typeof window !== 'undefined') window.sessionStorage.removeItem(key) } catch { /* Ignore unavailable session storage. */ }
 }
 const isSolanaSignature = (value) => /^[1-9A-HJ-NP-Za-km-z]{87,88}$/.test(value.trim())
+function startWhatsAppHandoff(event, payload) {
+  event?.preventDefault?.()
+  const reference = `WEB-${Date.now().toString(36).toUpperCase()}`
+  const message = `${decodeURIComponent(payload.message)}\n*Website reference:* ${reference}`
+  window.dispatchEvent(new CustomEvent(WHATSAPP_HANDOFF_EVENT, {
+    detail: {
+      ...payload,
+      reference,
+      message: encodeURIComponent(message),
+      details: [...payload.details, ['Website reference', reference]],
+    },
+  }))
+}
+const USDT_QUOTE_CACHE_MS = 60 * 60 * 1000
+let usdtQuoteCache = null
+let usdtQuoteRequest = null
+
+function requestUsdtZarQuote() {
+  if (usdtQuoteCache && Date.now() - usdtQuoteCache.fetchedAt < USDT_QUOTE_CACHE_MS) {
+    return Promise.resolve(usdtQuoteCache)
+  }
+  if (usdtQuoteRequest) return usdtQuoteRequest
+
+  usdtQuoteRequest = fetch('/api/usdt-zar', { headers: { Accept: 'application/json' } })
+    .then((response) => {
+      if (!response.ok) throw new Error('Live exchange rate unavailable')
+      return response.json()
+    })
+    .then((quote) => {
+      const rate = Number(quote?.rateZarPerUsdt)
+      const fetchedAt = Number(quote?.fetchedAt)
+      if (!Number.isFinite(rate) || rate <= 0 || !Number.isFinite(fetchedAt)) throw new Error('Invalid exchange rate')
+      usdtQuoteCache = { rateZarPerUsdt: rate, fetchedAt }
+      return usdtQuoteCache
+    })
+    .finally(() => { usdtQuoteRequest = null })
+  return usdtQuoteRequest
+}
+
+const usdtAmountWithBuffer = (zarAmount, rateZarPerUsdt) =>
+  (Math.ceil((zarAmount / rateZarPerUsdt * 1.02) * 100) / 100).toFixed(2)
+
+function useUsdtZarQuote() {
+  const [quote, setQuote] = useState({ status: 'loading', rateZarPerUsdt: null })
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    let active = true
+    setQuote({ status: 'loading', rateZarPerUsdt: null })
+    requestUsdtZarQuote()
+      .then((rate) => { if (active) setQuote({ ...rate, status: 'ready' }) })
+      .catch(() => { if (active) setQuote({ status: 'unavailable', rateZarPerUsdt: null }) })
+    return () => { active = false }
+  }, [attempt])
+
+  return { quote, retry: () => setAttempt((current) => current + 1) }
+}
+
+function UsdtAmountQuote({ zarAmount, quote, onRetry }) {
+  if (quote.status === 'ready') {
+    const rateLabel = new Intl.NumberFormat('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(quote.rateZarPerUsdt)
+    const checkedAt = new Intl.DateTimeFormat('en-ZA', { hour: '2-digit', minute: '2-digit' }).format(new Date(quote.fetchedAt))
+    return <div className="usdt-conversion" aria-live="polite">
+      <span>Approximate USDT to send</span>
+      <strong>~{usdtAmountWithBuffer(zarAmount, quote.rateZarPerUsdt)} <small>USDT</small></strong>
+      <p>CoinGecko rate: 1 USDT ≈ R{rateLabel} · checked {checkedAt}. Estimate includes a 2% buffer; confirm with sales before sending.</p>
+    </div>
+  }
+
+  if (quote.status === 'loading') {
+    return <div className="usdt-conversion usdt-conversion-status" role="status">Checking current USDT/ZAR rate… Your fare remains shown in rands above.</div>
+  }
+
+  return <div className="usdt-conversion usdt-conversion-fallback" aria-live="polite">
+    <span>Live conversion unavailable</span>
+    <p>Your amount due remains in rands above. Ask sales to confirm the USDT amount before sending.</p>
+    <button type="button" onClick={onRetry}>Retry rate lookup</button>
+  </div>
+}
+
 function WalletQr({ size = 220 }) {
   const [source, setSource] = useState('')
   const [failed, setFailed] = useState(false)
@@ -84,6 +165,30 @@ function WalletQr({ size = 220 }) {
     : failed
       ? <span className="wallet-qr-placeholder wallet-qr-error" style={{ width: size, height: size }} role="alert">QR could not be prepared.<button type="button" onClick={() => setAttempt((current) => current + 1)}>Try again</button><small>You can still copy the wallet address.</small></span>
       : <span className="wallet-qr-placeholder" style={{ width: size, height: size }} role="status">Preparing payment QR…</span>
+}
+
+function WhatsAppHandoffDialog({ handoff, onCancel, onContinue }) {
+  useEffect(() => {
+    const onKeyDown = (event) => { if (event.key === 'Escape') onCancel() }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [onCancel])
+
+  return <div className="whatsapp-handoff-backdrop">
+    <section className="whatsapp-handoff-dialog" role="dialog" aria-modal="true" aria-labelledby="whatsapp-handoff-title">
+      <span className="whatsapp-handoff-brand">INTERCAPE · WEBSITE RECEIPT</span>
+      <h2 id="whatsapp-handoff-title">{handoff.title}</h2>
+      <div className="whatsapp-handoff-receipt">
+        {handoff.details.map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}
+      </div>
+      <div className="whatsapp-handoff-status" role="status"><LoaderCircle size={19} /><span>Connecting you to the next available urgent sales support on WhatsApp…</span></div>
+      <p>Your receipt details are prepared. WhatsApp will open with the message ready; tap Send there.</p>
+      <div className="whatsapp-handoff-actions">
+        <button type="button" onClick={onCancel}>Stay on this page</button>
+        <button type="button" onClick={onContinue}>Open WhatsApp now</button>
+      </div>
+    </section>
+  </div>
 }
 const shortDate = (value) => {
   const [yearValue, month, day] = value.split('-').map(Number)
@@ -532,7 +637,9 @@ function SaleItemCard({ item, expanded = false, onBuy, actionLabel = 'View detai
 }
 
 function SaleCheckout({ item, onClose }) {
+  const checkoutDialogRef = useRef(null)
   const [step, setStep] = useState('details')
+  const { quote: usdtQuote, retry: retryUsdtQuote } = useUsdtZarQuote()
   const [fulfilment, setFulfilment] = useState('delivery')
   const [deposit, setDeposit] = useState(false)
   const [buyer, setBuyer] = useState(null)
@@ -545,6 +652,11 @@ function SaleCheckout({ item, onClose }) {
   const depositAllowed = isCoach && fulfilment === 'viewing'
   const amountDue = deposit && depositAllowed ? Math.ceil(productPrice / 2) : productPrice
   const isKnownDate = Number.isFinite(productPrice) && productPrice > 0
+
+  useEffect(() => {
+    if (step === 'details' || !checkoutDialogRef.current) return
+    checkoutDialogRef.current.scrollTo({ top: 0, behavior: 'auto' })
+  }, [step])
 
   useEffect(() => {
     const onKeyDown = (event) => { if (event.key === 'Escape') onClose() }
@@ -574,7 +686,7 @@ function SaleCheckout({ item, onClose }) {
     setStep('receipt')
   }
 
-  const sendWhatsAppInquiry = (form) => {
+  const sendWhatsAppInquiry = (form, event) => {
     if (!form.reportValidity()) return
     const values = Object.fromEntries(new FormData(form).entries())
     setBuyer(values)
@@ -583,7 +695,7 @@ function SaleCheckout({ item, onClose }) {
       ? `Delivery requested\n- Address: ${values.address}\n- Location: ${values.city}, ${values.province}`
       : `Viewing requested\n- Preferred date: ${values.viewingDate}\n- Location: ${values.city}, ${values.province}`
     const message = [
-      '*INTERCAPE FLEET ENQUIRY*',
+      '*INTERCAPE FLEET · WEBSITE ENQUIRY RECEIPT*',
       '━━━━━━━━━━━━━━━━━━',
       `*Product:* ${item.name}${productDetails}`,
       `*Listed price:* ${item.price}`,
@@ -601,7 +713,11 @@ function SaleCheckout({ item, onClose }) {
       '_Please share more information and confirm the next steps._',
       '━━━━━━━━━━━━━━━━━━',
     ].join('\n')
-    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer')
+    startWhatsAppHandoff(event, {
+      title: 'Fleet sales enquiry',
+      details: [['Product', item.name], ['Listed price', item.price], ['Availability', item.availability], ['Request', fulfilment === 'delivery' ? 'Delivery information' : 'Viewing arrangement'], ['Customer', values.name], ['WhatsApp', values.phone]],
+      message: encodeURIComponent(message),
+    })
   }
 
   const submitReference = (event) => {
@@ -616,10 +732,11 @@ function SaleCheckout({ item, onClose }) {
   }
 
   const paymentWhatsAppMessage = encodeURIComponent([
-    '*INTERCAPE PAYMENT VERIFICATION*',
+    '*INTERCAPE FLEET · PAYMENT RECEIPT*',
     '━━━━━━━━━━━━━━━━━━',
     `*Product:* ${item.name}`,
-    `*Amount paid:* ${money(amountDue)}`,
+    `*Amount paid:* ${money(amountDue)} ZAR`,
+    `*Approximate USDT:* ${usdtQuote.status === 'ready' ? `~${usdtAmountWithBuffer(amountDue, usdtQuote.rateZarPerUsdt)} USDT (includes 2% buffer)` : 'Rate unavailable; please confirm amount with sales'}`,
     `*Payment method:* USDT on Solana`,
     `*Transaction signature:* ${signature}`,
     '',
@@ -649,7 +766,7 @@ function SaleCheckout({ item, onClose }) {
     '━━━━━━━━━━━━━━━━━━',
   ].join('\n'))
   const usdtAmountHelpMessage = encodeURIComponent([
-    '*USDT AMOUNT CONFIRMATION*',
+    '*INTERCAPE FLEET · PRICE CHECK RECEIPT*',
     '━━━━━━━━━━━━━━━━━━',
     `*Product:* ${item.name}`,
     `*Listed price:* ${money(amountDue)} ZAR`,
@@ -660,7 +777,7 @@ function SaleCheckout({ item, onClose }) {
   ].join('\n'))
 
   return <div className="sale-checkout-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-    <section className="sale-checkout-dialog" role="dialog" aria-modal="true" aria-labelledby="sale-checkout-title">
+    <section ref={checkoutDialogRef} className="sale-checkout-dialog" role="dialog" aria-modal="true" aria-labelledby="sale-checkout-title">
       <button className="sale-checkout-close" type="button" onClick={onClose} aria-label="Close purchase flow"><X size={20} /></button>
       <div className="sale-checkout-heading"><span>INTERCAPE FLEET · {step === 'details' ? 'PURCHASE DETAILS' : step === 'payment' ? 'SECURE PAYMENT' : step === 'receipt' ? 'PAYMENT RECEIPT' : step === 'complete' ? 'RECEIPT FORMAT CHECK' : 'PAYMENT REFERENCE'}</span><h2 id="sale-checkout-title">{step === 'complete' ? 'Thank you!' : item.name}</h2><p>{step === 'details' ? 'Add your contact and fulfilment details. Continue to payment or send an enquiry to our team.' : step === 'payment' ? 'Use these details to pay with USDT on Solana. Confirm the exact USDT amount with sales before sending.' : step === 'receipt' ? 'Enter the transaction signature from your wallet to continue.' : 'Your signature has the expected format. The transaction still needs team verification.'}</p></div>
       <div className="sale-progress" role="progressbar" aria-label="Purchase progress" aria-valuemin="1" aria-valuemax="4" aria-valuenow={step === 'details' ? 1 : step === 'payment' ? 2 : step === 'receipt' ? 3 : 4}>
@@ -692,17 +809,18 @@ function SaleCheckout({ item, onClose }) {
         </fieldset>}
         <label className="sale-compliance-check"><input type="checkbox" name="compliance" required /><span>I understand identity and proof-of-address checks, and any required ownership or sale documents, may be requested before the sale or delivery is completed.</span></label>
         <button className="sale-checkout-primary" type="submit" disabled={!isKnownDate}>Continue to payment · {money(amountDue)} <ChevronRight size={18} /></button>
-        <button className="sale-checkout-whatsapp" type="button" onClick={(event) => sendWhatsAppInquiry(event.currentTarget.form)}><MessageCircle size={17} /> Send an enquiry on WhatsApp</button>
+        <button className="sale-checkout-whatsapp" type="button" onClick={(event) => sendWhatsAppInquiry(event.currentTarget.form, event)}><MessageCircle size={17} /> Send an enquiry on WhatsApp</button>
       </form>}
 
       {step === 'payment' && <div className="sale-payment-step">
         <button type="button" className="sale-checkout-back" onClick={() => setStep('details')}><ChevronLeft size={17} /> Edit purchase details</button>
+        <div className="sale-wallet"><WalletQr size={200} /><div><small>USDT ON SOLANA RECEIVING WALLET</small><code>{USDT_SOLANA_RECEIVING_ADDRESS}</code><button type="button" onClick={copyWallet}><Copy size={15} /> {copied ? 'Copied' : 'Copy address'}</button></div></div>
         <div className="sale-payment-summary"><span>{item.name}</span><strong>{money(amountDue)} <small>ZAR</small></strong><small>{deposit ? '50% viewing deposit · balance due after viewing' : 'Full payment'}</small></div>
+        <UsdtAmountQuote zarAmount={amountDue} quote={usdtQuote} onRetry={retryUsdtQuote} />
         {fulfilment === 'delivery' && <p className="sale-delivery-confirmation">Delivery requested to {buyer?.city}, {buyer?.province}. Final delivery timing and cost will be confirmed with you.</p>}
         <div className="sale-crypto-facts"><span>Cryptocurrency <strong>USDT</strong></span><span>Network <strong>Solana</strong></span></div>
-        <div className="sale-wallet"><div><small>USDT ON SOLANA RECEIVING WALLET</small><code>{USDT_SOLANA_RECEIVING_ADDRESS}</code><button type="button" onClick={copyWallet}><Copy size={15} /> {copied ? 'Copied' : 'Copy address'}</button></div><WalletQr size={150} /></div>
         <p className="sale-crypto-warning">Send USDT only over the Solana network to this address. The listed price is in ZAR; confirm the exact USDT amount with sales before sending. We don’t calculate a live exchange rate.</p>
-        <a className="sale-checkout-whatsapp sale-usdt-help" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${usdtAmountHelpMessage}`} target="_blank" rel="noreferrer"><MessageCircle size={17} /> Confirm USDT amount with sales</a>
+        <a className="sale-checkout-whatsapp sale-usdt-help" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${usdtAmountHelpMessage}`} onClick={(event) => startWhatsAppHandoff(event, { title: 'USDT amount confirmation', details: [['Product', item.name], ['Listed price', `${money(amountDue)} ZAR`], ['Estimated USDT', usdtQuote.status === 'ready' ? `~${usdtAmountWithBuffer(amountDue, usdtQuote.rateZarPerUsdt)} USDT` : 'Ask sales to confirm'], ['Network', 'Solana']], message: usdtAmountHelpMessage })}><MessageCircle size={17} /> Confirm USDT amount with sales</a>
         <div className="sale-payment-next-step"><span>After sending the payment</span><p>Return here and enter the transaction signature from your wallet. We’ll show the receipt step separately.</p></div>
         <button className="sale-checkout-primary" type="button" onClick={continueToReceipt}>I’ve sent payment <ChevronRight size={18} /></button>
       </div>}
@@ -710,6 +828,7 @@ function SaleCheckout({ item, onClose }) {
       {step === 'receipt' && <div className="sale-payment-step sale-receipt-step">
         <button type="button" className="sale-checkout-back" onClick={() => setStep('payment')}><ChevronLeft size={17} /> Back to payment instructions</button>
         <div className="sale-payment-summary"><span>Receipt for {item.name}</span><strong>{money(amountDue)} <small>ZAR</small></strong><small>USDT on Solana · {deposit ? '50% viewing deposit' : 'Full payment'}</small></div>
+        <UsdtAmountQuote zarAmount={amountDue} quote={usdtQuote} onRetry={retryUsdtQuote} />
         <form className="sale-receipt-form" onSubmit={submitReference}>
           <label htmlFor="sale-receipt">Solana transaction signature</label>
           <p className="sale-receipt-instructions">Open your wallet’s transaction history, choose this payment, and copy its transaction signature. Paste it below exactly as shown.</p>
@@ -726,7 +845,7 @@ function SaleCheckout({ item, onClose }) {
         <h3>Congratulations, {buyer?.name || 'your receipt is ready'}</h3>
         <p>We checked the signature format only; we have not verified the transaction on Solana. Send the receipt summary to our sales team so they can verify payment and contact you at <strong>{buyer?.phone}</strong>.</p>
         <div className="sale-receipt-card"><span><b>Product</b><i>{item.name}</i></span><span><b>Amount</b><i>{money(amountDue)}</i></span><span><b>Transaction</b><i>{signature}</i></span></div>
-        <a className="sale-checkout-whatsapp" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${paymentWhatsAppMessage}`} target="_blank" rel="noreferrer"><MessageCircle size={17} /> Send receipt to sales on WhatsApp</a>
+        <a className="sale-checkout-whatsapp" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${paymentWhatsAppMessage}`} onClick={(event) => startWhatsAppHandoff(event, { title: 'Payment verification receipt', details: [['Product', item.name], ['Paid', `${money(amountDue)} ZAR`], ['Payment', 'USDT on Solana'], ['Transaction signature', signature], ['Customer', buyer?.name || '']], message: paymentWhatsAppMessage })}><MessageCircle size={17} /> Send receipt to sales on WhatsApp</a>
         <p className="sale-demo-warning">Your purchase and ticket are not confirmed until our team verifies the payment.</p>
         <button className="sale-checkout-primary" type="button" onClick={onClose}>Done</button>
       </div>}
@@ -737,7 +856,7 @@ function SaleCheckout({ item, onClose }) {
           <h3 id="sale-signature-rejected-title">Check your transaction signature</h3>
           <p id="sale-signature-rejected-copy">We couldn’t use that signature. Copy it directly from your wallet and try again, or contact our team for help.</p>
           <button type="button" className="sale-checkout-primary" onClick={() => setSignatureRejected(false)}>Review signature</button>
-          <a className="sale-checkout-whatsapp" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${signatureHelpMessage}`} target="_blank" rel="noreferrer"><MessageCircle size={17} /> Get help on WhatsApp</a>
+          <a className="sale-checkout-whatsapp" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${signatureHelpMessage}`} onClick={(event) => startWhatsAppHandoff(event, { title: 'Payment reference support', details: [['Product', item.name], ['Listed amount', `${money(amountDue)} ZAR`], ['Reference entered', signature || 'Not provided']], message: signatureHelpMessage })}><MessageCircle size={17} /> Get help on WhatsApp</a>
         </section>
       </div>}
     </section>
@@ -1373,6 +1492,7 @@ function BasketSummary({ basket, onRemoveTrip, onChangePassengers, onAddTrip, on
 }
 
 function PassengerDetails({ basket, onBack }) {
+  const { quote: usdtQuote, retry: retryUsdtQuote } = useUsdtZarQuote()
   const [submitted, setSubmitted] = useState(false)
   const [paymentStep, setPaymentStep] = useState(() => safeSessionRead(PAYMENT_STEP_KEY, false))
   const [paymentLoading, setPaymentLoading] = useState(false)
@@ -1393,7 +1513,15 @@ function PassengerDetails({ basket, onBack }) {
     window.clearTimeout(confirmationTimer.current)
   }, [])
   useEffect(() => {
-    if (paymentStep) window.scrollTo({ top: 0, behavior: 'auto' })
+    if (!paymentStep) return undefined
+    const scrollToPaymentTop = () => {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+      document.documentElement.scrollTop = 0
+      document.body.scrollTop = 0
+    }
+    scrollToPaymentTop()
+    const frame = window.requestAnimationFrame(scrollToPaymentTop)
+    return () => window.cancelAnimationFrame(frame)
   }, [paymentStep])
   useEffect(() => {
     safeSessionWrite(PAYMENT_STEP_KEY, paymentStep)
@@ -1416,7 +1544,7 @@ function PassengerDetails({ basket, onBack }) {
   const passengerCount = basket.reduce((sum, item) => sum + tripPassengerCount(item), 0)
   const total = basket.reduce((sum, item) => sum + item.fareClass.price * tripPassengerCount(item), 0)
   const helpRouteSummary = basket.map((item, index) => `Trip ${index + 1}: ${item.trip.departureCity} to ${item.trip.arrivalCity}`).join('\n')
-  const paymentHelpMessage = encodeURIComponent(`*INTERCAPE TICKET PAYMENT HELP*\n\n*Route:*\n${helpRouteSummary}\n\n*Ticket total:* ${money(total)} ZAR\n*Payment method:* USDT on Solana\n\n_Please confirm the exact USDT amount to send for this fare before I pay._`)
+  const paymentHelpMessage = encodeURIComponent(`*INTERCAPE · TICKET PAYMENT SUPPORT RECEIPT*\n━━━━━━━━━━━━━━━━━━\n*Route:*\n${helpRouteSummary}\n*Fare total:* ${money(total)} ZAR\n*Approximate USDT:* ${usdtQuote.status === 'ready' ? `~${usdtAmountWithBuffer(total, usdtQuote.rateZarPerUsdt)} USDT (includes 2% buffer)` : 'Rate unavailable; please confirm amount'}\n*Payment method:* USDT on Solana\n\n_Please confirm the exact USDT amount to send for this fare._\n━━━━━━━━━━━━━━━━━━`)
   const countries = [
     ['+27', 'South Africa'], ['+267', 'Botswana'], ['+266', 'Lesotho'],
     ['+258', 'Mozambique'], ['+264', 'Namibia'], ['+268', 'Eswatini'], ['+263', 'Zimbabwe'],
@@ -1507,7 +1635,7 @@ function PassengerDetails({ basket, onBack }) {
   }
 
   const signatureHelpMessage = encodeURIComponent([
-    '*INTERCAPE TICKET PAYMENT HELP*',
+    '*INTERCAPE · PAYMENT REFERENCE SUPPORT RECEIPT*',
     '━━━━━━━━━━━━━━━━━━',
     `*Route:* ${helpRouteSummary.replaceAll('\n', ' | ')}`,
     `*Amount:* ${money(total)}`,
@@ -1523,7 +1651,7 @@ function PassengerDetails({ basket, onBack }) {
         <div className="passenger-details-shell">
           <div className="payment-navigation-row">
             <button type="button" className="passenger-back" onClick={returnToPassengerDetails}><ChevronLeft size={21} /><span>Back to passenger details</span></button>
-            <a className="payment-whatsapp-help" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${paymentHelpMessage}`} target="_blank" rel="noreferrer" aria-label="Get WhatsApp help paying for this ticket">
+            <a className="payment-whatsapp-help" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${paymentHelpMessage}`} onClick={(event) => startWhatsAppHandoff(event, { title: 'Ticket payment support', details: [['Route', helpRouteSummary.replaceAll('\n', ' · ')], ['Fare total', `${money(total)} ZAR`], ['Approximate USDT', usdtQuote.status === 'ready' ? `~${usdtAmountWithBuffer(total, usdtQuote.rateZarPerUsdt)} USDT` : 'Ask sales to confirm'], ['Payment method', 'USDT on Solana']], message: paymentHelpMessage })} aria-label="Get WhatsApp help paying for this ticket">
               <MessageCircle size={19} /><span>Help with payment</span>
             </a>
           </div>
@@ -1532,13 +1660,11 @@ function PassengerDetails({ basket, onBack }) {
               <span className="solana-token-mark" aria-hidden="true">₮</span>
               <div><p>PAYMENT METHOD</p><h1 id="solana-payment-title">USDT on Solana payment details</h1></div>
             </div>
-            <div className="solana-payment-total" aria-label={`Amount due ${money(total)} South African rand`}>
-              <span>AMOUNT DUE</span>
-              <strong>{money(total)}</strong>
-              <small>ZAR <i /> USDT · SOLANA NETWORK</small>
-            </div>
-
             <div className="solana-wallet-block">
+              <figure className="solana-wallet-qr">
+                <WalletQr size={220} />
+                <figcaption>Scan or use this address for USDT on Solana</figcaption>
+              </figure>
               <div className="solana-wallet-copy">
                 <span className="solana-eyebrow">USDT ON SOLANA RECEIVING ADDRESS</span>
                 <code>{USDT_SOLANA_RECEIVING_ADDRESS}</code>
@@ -1547,11 +1673,14 @@ function PassengerDetails({ basket, onBack }) {
                 </button>
                 {addressCopyStatus && <span className="solana-copy-status" role="status">{addressCopyStatus}</span>}
               </div>
-              <figure className="solana-wallet-qr">
-                <WalletQr />
-                <figcaption>Use this address for USDT on Solana</figcaption>
-              </figure>
             </div>
+
+            <div className="solana-payment-total" aria-label={`Amount due ${money(total)} South African rand`}>
+              <span>AMOUNT DUE</span>
+              <strong>{money(total)}</strong>
+              <small>ZAR <i /> USDT · SOLANA NETWORK</small>
+            </div>
+            <UsdtAmountQuote zarAmount={total} quote={usdtQuote} onRetry={retryUsdtQuote} />
 
             <section className="solana-instructions" aria-labelledby="solana-instructions-title">
               <h2 id="solana-instructions-title">3 steps to pay</h2>
@@ -1579,8 +1708,9 @@ function PassengerDetails({ basket, onBack }) {
         {receiptEntryOpen && transactionSignatureRejected && <PaymentSignatureRejectedDialog
           onReview={() => setTransactionSignatureRejected(false)}
           helpUrl={`https://wa.me/${WHATSAPP_NUMBER}?text=${signatureHelpMessage}`}
+          onHelp={(event) => startWhatsAppHandoff(event, { title: 'Payment reference support', details: [['Route', helpRouteSummary.replaceAll('\n', ' · ')], ['Fare total', `${money(total)} ZAR`], ['Reference entered', transactionSignature || 'Not provided']], message: signatureHelpMessage })}
         />}
-        {paymentReferenceSubmitted && <BookingConfirmationDialog onClose={() => { setPaymentReferenceSubmitted(false); safeSessionWrite(PAYMENT_SUBMITTED_KEY, false) }} routeSummary={helpRouteSummary} amount={money(total)} transactionSignature={transactionSignature} />}
+        {paymentReferenceSubmitted && <BookingConfirmationDialog onClose={() => { setPaymentReferenceSubmitted(false); safeSessionWrite(PAYMENT_SUBMITTED_KEY, false) }} routeSummary={helpRouteSummary} amount={money(total)} usdtQuote={usdtQuote} transactionSignature={transactionSignature} />}
       </main>
     )
   }
@@ -1698,7 +1828,7 @@ function PaymentReceiptDialog({ value, error, confirming, onChange, onClose, onS
   </div>
 }
 
-function PaymentSignatureRejectedDialog({ onReview, helpUrl }) {
+function PaymentSignatureRejectedDialog({ onReview, helpUrl, onHelp }) {
   useEffect(() => {
     const onKeyDown = (event) => { if (event.key === 'Escape') onReview() }
     window.addEventListener('keydown', onKeyDown)
@@ -1712,12 +1842,17 @@ function PaymentSignatureRejectedDialog({ onReview, helpUrl }) {
       <h2 id="payment-signature-rejected-title">We couldn’t use that signature</h2>
       <p id="payment-signature-rejected-copy">Copy the transaction signature directly from your wallet and try again. If you’re stuck, our team can help on WhatsApp.</p>
       <button className="solana-receipt-button" type="button" onClick={onReview}>Review signature</button>
-      <a className="payment-signature-help-link" href={helpUrl} target="_blank" rel="noreferrer"><MessageCircle size={17} /> Need help? Contact us on WhatsApp</a>
+      <a className="payment-signature-help-link" href={helpUrl} onClick={onHelp}><MessageCircle size={17} /> Need help? Contact us on WhatsApp</a>
     </section>
   </div>
 }
 
-function BookingConfirmationDialog({ onClose, routeSummary, amount, transactionSignature }) {
+function BookingConfirmationDialog({ onClose, routeSummary, amount, usdtQuote, transactionSignature }) {
+  const amountNumber = Number(String(amount).replace(/[^0-9.]/g, ''))
+  const approximateUsdt = usdtQuote.status === 'ready'
+    ? `~${usdtAmountWithBuffer(amountNumber, usdtQuote.rateZarPerUsdt)} USDT (includes 2% buffer)`
+    : 'Rate unavailable; please confirm amount'
+  const receiptMessage = encodeURIComponent(`*INTERCAPE TICKET PAYMENT RECEIPT · USDT ON SOLANA*\n━━━━━━━━━━━━━━━━━━\n*Route:*\n${routeSummary}\n*Fare total:* ${amount} ZAR\n*Approximate USDT:* ${approximateUsdt}\n*Payment method:* USDT on Solana\n*Transaction signature:* ${transactionSignature}\n\n_Please verify this payment and confirm my booking._\n━━━━━━━━━━━━━━━━━━`)
   useEffect(() => {
     const onKeyDown = (event) => { if (event.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKeyDown)
@@ -1732,7 +1867,7 @@ function BookingConfirmationDialog({ onClose, routeSummary, amount, transactionS
       <span className="success-eyebrow">SIGNATURE FORMAT ACCEPTED</span>
       <h2 id="booking-success-title">Congratulations!</h2>
       <p className="success-intro">Your transaction signature has the expected format. Our team still needs to verify the payment on Solana before confirming your booking. After verification, your ticket will be sent to your WhatsApp.</p>
-      <a className="success-whatsapp-help" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`*INTERCAPE TICKET PAYMENT RECEIPT · USDT ON SOLANA*\n━━━━━━━━━━━━━━━━━━\n*Route:*\n${routeSummary}\n*Fare total:* ${amount} ZAR\n*Payment method:* USDT on Solana\n*Transaction signature:* ${transactionSignature}\n\n_Please verify this payment and confirm my booking._\n━━━━━━━━━━━━━━━━━━`)}`} target="_blank" rel="noreferrer"><MessageCircle size={18} /> Send receipt to sales on WhatsApp</a>
+      <a className="success-whatsapp-help" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${receiptMessage}`} onClick={(event) => startWhatsAppHandoff(event, { title: 'Ticket payment receipt', details: [['Route', routeSummary.replaceAll('\n', ' · ')], ['Fare total', `${amount} ZAR`], ['Approximate USDT', approximateUsdt], ['Network', 'Solana'], ['Transaction signature', transactionSignature]], message: receiptMessage })}><MessageCircle size={18} /> Send receipt to sales on WhatsApp</a>
       <button className="success-done-button" type="button" onClick={onClose}>Done</button>
     </section>
   </div>
@@ -1984,6 +2119,7 @@ function WhatsAppWidget() {
 }
 
 export default function App() {
+  const [whatsAppHandoff, setWhatsAppHandoff] = useState(null)
   const [screen, setScreen] = useState(() => {
     const params = new URLSearchParams(window.location.search)
     if (params.get('page') === 'for-sale') return 'fleet'
@@ -1998,6 +2134,7 @@ export default function App() {
   })
   const [fleetMenuOpen, setFleetMenuOpen] = useState(false)
   const pendingSearchScroll = useRef(false)
+  const whatsAppHandoffTimer = useRef(null)
   const [search, setSearch] = useState({
     tripType: 'One Way',
     passengers: 1,
@@ -2044,6 +2181,20 @@ export default function App() {
       console.error('Unable to load trips for this search.', error)
     })
   }, [loadTrips, search.from, search.to, search.date, sort])
+
+  useEffect(() => {
+    const onWhatsAppHandoff = (event) => setWhatsAppHandoff(event.detail)
+    window.addEventListener(WHATSAPP_HANDOFF_EVENT, onWhatsAppHandoff)
+    return () => window.removeEventListener(WHATSAPP_HANDOFF_EVENT, onWhatsAppHandoff)
+  }, [])
+
+  useEffect(() => {
+    if (!whatsAppHandoff) return undefined
+    whatsAppHandoffTimer.current = window.setTimeout(() => {
+      window.location.assign(`https://wa.me/${WHATSAPP_NUMBER}?text=${whatsAppHandoff.message}`)
+    }, 1800)
+    return () => window.clearTimeout(whatsAppHandoffTimer.current)
+  }, [whatsAppHandoff])
 
   useEffect(() => {
     if (screen === 'home' && pendingSearchScroll.current) {
@@ -2191,6 +2342,11 @@ export default function App() {
           </aside>
         </div>
       )}
+      {whatsAppHandoff && <WhatsAppHandoffDialog
+        handoff={whatsAppHandoff}
+        onCancel={() => setWhatsAppHandoff(null)}
+        onContinue={() => window.location.assign(`https://wa.me/${WHATSAPP_NUMBER}?text=${whatsAppHandoff.message}`)}
+      />}
     </div>
   )
 }
