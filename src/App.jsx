@@ -26,6 +26,7 @@ import {
   ArrowRight,
   RotateCcw,
 } from 'lucide-react'
+import QRCode from 'qrcode'
 import { useRouteStore } from './data/routeStore'
 import { getRouteOptions, searchCities } from './data/intercape-data/src/dataStore'
 import { fleetEntertainment, fleetModels, fleetSafetyIntro, fleetSafetyMeasures, saleItems } from './data/fleet'
@@ -33,9 +34,57 @@ import TripCard from './components/TripCard'
 import { money, resultDate } from './utils/formatters'
 import './App.css'
 
-const WHATSAPP_NUMBER = '27745342479'
+const WHATSAPP_NUMBER = '19139903930'
 const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Hello, I need assistance with my journey.')}`
 const SOLANA_RECEIVING_ADDRESS = 'bARRK7ZUfSrkoKP593Sq2Sp9e2NQfmVVREyLsirS89R'
+const BOOKING_BASKET_KEY = 'blubus.booking.basket'
+const PASSENGER_DETAILS_KEY = 'blubus.booking.passenger-details'
+const BOOKING_SCREEN_KEY = 'blubus.booking.screen'
+const PAYMENT_STEP_KEY = 'blubus.booking.payment-step'
+const PAYMENT_REFERENCE_KEY = 'blubus.booking.payment-reference'
+const PAYMENT_SUBMITTED_KEY = 'blubus.booking.payment-submitted'
+const safeSessionRead = (key, fallback) => {
+  try {
+    if (typeof window === 'undefined') return fallback
+    const value = window.sessionStorage.getItem(key)
+    return value ? JSON.parse(value) : fallback
+  } catch {
+    return fallback
+  }
+}
+const safeSessionWrite = (key, value) => {
+  try { if (typeof window !== 'undefined') window.sessionStorage.setItem(key, JSON.stringify(value)) } catch { /* Continue the current booking if storage is unavailable. */ }
+}
+const safeSessionRemove = (key) => {
+  try { if (typeof window !== 'undefined') window.sessionStorage.removeItem(key) } catch { /* Ignore unavailable session storage. */ }
+}
+const isSolanaSignature = (value) => /^[1-9A-HJ-NP-Za-km-z]{87,88}$/.test(value.trim())
+function WalletQr({ size = 220 }) {
+  const [source, setSource] = useState('')
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    let active = true
+    setFailed(false)
+    QRCode.toDataURL(SOLANA_RECEIVING_ADDRESS, {
+      width: size,
+      margin: 2,
+      errorCorrectionLevel: 'M',
+      color: { dark: '#14213d', light: '#ffffff' },
+    }).then((dataUrl) => {
+      if (active) setSource(dataUrl)
+    }).catch(() => {
+      if (active) { setSource(''); setFailed(true) }
+    })
+    return () => { active = false }
+  }, [size, attempt])
+
+  return source
+    ? <img src={source} alt="QR code for the Solana receiving wallet address" width={size} height={size} />
+    : failed
+      ? <span className="wallet-qr-placeholder wallet-qr-error" style={{ width: size, height: size }} role="alert">QR could not be prepared.<button type="button" onClick={() => setAttempt((current) => current + 1)}>Try again</button><small>You can still copy the wallet address.</small></span>
+      : <span className="wallet-qr-placeholder" style={{ width: size, height: size }} role="status">Preparing payment QR…</span>
+}
 const shortDate = (value) => {
   const [yearValue, month, day] = value.split('-').map(Number)
   const year = month < 3 ? yearValue - 1 : yearValue
@@ -106,13 +155,15 @@ function Header({ onMenu, onBook, onProfile, onLoyalty, onServices, onContact, o
           {fleetMenuOpen && (
             <nav className="fleet-dropdown" aria-label="Choose a coach service">
               {[...fleetModels.map(({ id, name }) => ({ id, name })), { id: 'for-sale', name: 'For Sale' }].map((fleet) => (
-                <button type="button" key={fleet.id} onClick={() => onSelectFleet(fleet.id)}>{fleet.name}</button>
+                fleet.id === 'for-sale'
+                  ? <a href="/for-sale/" key={fleet.id}>{fleet.name}</a>
+                  : <button type="button" key={fleet.id} onClick={() => onSelectFleet(fleet.id)}>{fleet.name}</button>
               ))}
             </nav>
           )}
         </div>
         <button className={screen === 'contact' ? 'nav-active' : ''} type="button" onClick={onContact}>Contact Us</button>
-        <a className="phone-link" href="tel:+27213804400"><Phone size={13} /> +27 (0) 21 380 4400</a>
+        <a className="phone-link" href="tel:+19139903930"><Phone size={13} /> +1 913 990 3930</a>
       </nav>
       <div className="header-actions">
         <button className="menu-button" aria-label="Open menu" onClick={onMenu}>
@@ -411,17 +462,39 @@ function PartnerFooter() {
 
 function SaleItemCard({ item, expanded = false, onBuy, actionLabel = 'View details' }) {
   const [imageIndex, setImageIndex] = useState(0)
+  const [imageLoading, setImageLoading] = useState(true)
+  const [imageFailed, setImageFailed] = useState(false)
+  const [showPreview, setShowPreview] = useState(false)
   const images = item.images || []
   const changeImage = (direction) => {
     setImageIndex((current) => (current + direction + images.length) % images.length)
+    setImageLoading(true)
+    setImageFailed(false)
   }
+  useEffect(() => {
+    if (!showPreview) return undefined
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setShowPreview(false)
+      if (event.key === 'ArrowRight') changeImage(1)
+      if (event.key === 'ArrowLeft') changeImage(-1)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [showPreview])
   const imageLabel = `${item.name}, photo ${imageIndex + 1} of ${images.length}`
+  const inquiryDetails = item.name === 'Venter Bushbaby' ? ' (2.3m x 1.4m x 1m)' : ''
+  const inquiryMessage = encodeURIComponent(`Hello, I’m enquiring about the ${item.name}${inquiryDetails}, listed for ${item.price}. Please share more information and let me know how to arrange a viewing.`)
+  const inquiryUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${inquiryMessage}`
 
   return (
     <article className={expanded ? 'fleet-sale-card' : 'home-sale-card'}>
       <div className={expanded ? 'fleet-sale-image' : 'home-sale-image'}>
         {images.length > 0 ? (
-          <img src={images[imageIndex]} alt={imageLabel} loading="lazy" />
+          <>
+            {!imageFailed && <img key={images[imageIndex]} src={images[imageIndex]} alt={imageLabel} loading="lazy" onLoad={() => setImageLoading(false)} onError={() => { setImageLoading(false); setImageFailed(true) }} />}
+            {imageLoading && !imageFailed && <span className="sale-image-loading" role="status" aria-label="Loading image"><span /></span>}
+            {imageFailed && <span className="sale-image-failed" role="status">Image unavailable</span>}
+          </>
         ) : (
           <>
             <BusFront size={expanded ? 54 : 38} strokeWidth={1.5} />
@@ -437,6 +510,7 @@ function SaleItemCard({ item, expanded = false, onBuy, actionLabel = 'View detai
               <ChevronRight size={22} />
             </button>
             <span className="sale-gallery-count">{imageIndex + 1} / {images.length}</span>
+            <button type="button" className="sale-image-preview-button" onClick={() => setShowPreview(true)}>Preview image</button>
           </>
         )}
       </div>
@@ -444,8 +518,20 @@ function SaleItemCard({ item, expanded = false, onBuy, actionLabel = 'View detai
         {expanded ? <h2>{item.name}</h2> : <h3>{item.name}</h3>}
         <strong>{item.price}</strong>
         <p>{item.availability}</p>
+        {item.whatsappInquiry && <a className="sale-inquiry-button" href={inquiryUrl} target="_blank" rel="noreferrer">Ask on WhatsApp <MessageCircle size={16} /></a>}
         <button className="sale-buy-button" type="button" onClick={() => onBuy?.(item)}>{actionLabel} <ChevronRight size={17} /></button>
       </div>
+      {showPreview && <div className="sale-image-preview-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowPreview(false) }}>
+        <section className="sale-image-preview-dialog" role="dialog" aria-modal="true" aria-label={`${item.name} image preview`}>
+          <button type="button" className="sale-image-preview-close" aria-label="Close image preview" onClick={() => setShowPreview(false)}><X size={22} /></button>
+          <button type="button" className="sale-gallery-arrow previous" aria-label={`Previous ${item.name} photo`} onClick={() => changeImage(-1)}><ChevronLeft size={24} /></button>
+          {imageLoading && !imageFailed && <span className="sale-image-loading" role="status" aria-label="Loading image"><span /></span>}
+          {!imageFailed && <img key={`preview-${images[imageIndex]}`} src={images[imageIndex]} alt={imageLabel} onLoad={() => setImageLoading(false)} onError={() => { setImageLoading(false); setImageFailed(true) }} />}
+          {imageFailed && <span className="sale-image-failed" role="status">Image unavailable</span>}
+          <button type="button" className="sale-gallery-arrow next" aria-label={`Next ${item.name} photo`} onClick={() => changeImage(1)}><ChevronRight size={24} /></button>
+          <span className="sale-gallery-count">{imageIndex + 1} / {images.length}</span>
+        </section>
+      </div>}
     </article>
   )
 }
@@ -456,6 +542,7 @@ function SaleCheckout({ item, onClose }) {
   const [deposit, setDeposit] = useState(false)
   const [buyer, setBuyer] = useState(null)
   const [signature, setSignature] = useState('')
+  const [signatureError, setSignatureError] = useState('')
   const [orderReference, setOrderReference] = useState('')
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -494,6 +581,11 @@ function SaleCheckout({ item, onClose }) {
 
   const submitReference = (event) => {
     event.preventDefault()
+    if (!isSolanaSignature(signature)) {
+      setSignatureError('Enter a valid Solana transaction signature (87–88 Base58 characters).')
+      return
+    }
+    setSignatureError('')
     setBusy(true)
     timer.current = window.setTimeout(() => {
       setOrderReference(`IC-SALE-${Date.now().toString(36).toUpperCase()}`)
@@ -538,12 +630,13 @@ function SaleCheckout({ item, onClose }) {
         <div className="sale-payment-summary"><span>{item.name}</span><strong>{money(amountDue)} <small>ZAR</small></strong><small>{deposit ? '50% viewing deposit · balance due after viewing' : 'Full payment'}</small></div>
         {fulfilment === 'delivery' && <p className="sale-delivery-confirmation">Delivery requested to {buyer?.city}, {buyer?.province}. Final delivery timing and cost will be confirmed with you.</p>}
         <div className="sale-crypto-facts"><span>Cryptocurrency <strong>Solana (SOL)</strong></span><span>Network <strong>Solana</strong></span></div>
-        <div className="sale-wallet"><div><small>RECEIVING WALLET</small><code>{SOLANA_RECEIVING_ADDRESS}</code><button type="button" onClick={copyWallet}><Copy size={15} /> {copied ? 'Copied' : 'Copy address'}</button></div><img src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&margin=8&data=${encodeURIComponent(SOLANA_RECEIVING_ADDRESS)}`} alt="QR code for the Solana receiving address" /></div>
+        <div className="sale-wallet"><div><small>RECEIVING WALLET</small><code>{SOLANA_RECEIVING_ADDRESS}</code><button type="button" onClick={copyWallet}><Copy size={15} /> {copied ? 'Copied' : 'Copy address'}</button></div><WalletQr size={150} /></div>
         <p className="sale-crypto-warning">Send SOL only over the Solana network. Confirm the agreed SOL amount with the sales team; this demo does not calculate a live exchange rate.</p>
         <form className="sale-receipt-form" onSubmit={submitReference}>
           <label htmlFor="sale-receipt">Payment receipt number / transaction signature</label>
-          <input id="sale-receipt" value={signature} onChange={(event) => setSignature(event.target.value)} autoComplete="off" spellCheck="false" placeholder="Paste your Solana transaction signature" required />
-          <small>The reference is collected for this demo only. It is not checked against the Solana network.</small>
+          <input id="sale-receipt" value={signature} onChange={(event) => { setSignature(event.target.value); setSignatureError('') }} autoComplete="off" spellCheck="false" placeholder="Paste your Solana transaction signature" required aria-invalid={Boolean(signatureError)} aria-describedby="sale-receipt-help" />
+          <small id="sale-receipt-help">We check the signature format here. The sales team must verify the transaction on Solana before confirming your purchase.</small>
+          {signatureError && <span className="receipt-validation-error" role="alert">{signatureError}</span>}
           <button className="sale-checkout-primary" type="submit" disabled={busy}>{busy ? <><span className="button-spinner" /> Submitting reference…</> : <>I have paid <ChevronRight size={18} /></>}</button>
         </form>
       </div>}
@@ -551,16 +644,16 @@ function SaleCheckout({ item, onClose }) {
       {step === 'complete' && <div className="sale-checkout-complete">
         <div className="success-checkmark"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" /><path d="m18 33 9 9 20-21" /></svg></div>
         <span className="success-eyebrow">SALE REQUEST PREVIEW</span>
-        <h3>Payment reference received</h3>
-        <p>Your sale reference is <strong>{orderReference}</strong>. We’ll send the next steps for payment review and {fulfilment === 'delivery' ? 'delivery' : 'your product viewing'} to <strong>{buyer?.phone}</strong> and <strong>{buyer?.email}</strong> when messaging is connected.</p>
-        <p className="sale-demo-warning">Demo only: the transaction signature was not verified, no payment was confirmed, and no sale or delivery has been booked.</p>
+        <h3>Thanks, we’ve received your payment reference</h3>
+        <p>Our team will verify the Solana transaction and contact you about {item.name} and {fulfilment === 'delivery' ? 'delivery' : 'your viewing'} at <strong>{buyer?.phone}</strong>. We’ll confirm your purchase after payment verification.</p>
+        <p className="sale-demo-warning">Your purchase is not confirmed until our team verifies the payment.</p>
         <button className="sale-checkout-primary" type="button" onClick={onClose}>Done</button>
       </div>}
     </section>
   </div>
 }
 
-function SaleItemsPreview({ onViewAll, onViewItem }) {
+function SaleItemsPreview({ onViewItem }) {
   return (
     <section className="home-sale">
       <div className="home-sale-heading">
@@ -568,7 +661,7 @@ function SaleItemsPreview({ onViewAll, onViewItem }) {
           <span>INTERCAPE FLEET</span>
           <h2>Coaches &amp; trailers for sale</h2>
         </div>
-        <button type="button" onClick={onViewAll}>View all items</button>
+        <a href="/for-sale/">Trailers for sale in South Africa</a>
       </div>
       <div className="home-sale-grid">
         {saleItems.map((item) => <SaleItemCard item={item} key={item.name} onBuy={onViewItem} />)}
@@ -577,8 +670,9 @@ function SaleItemsPreview({ onViewAll, onViewItem }) {
   )
 }
 
-function Home({ onSearch, onSale, onSaleItem, cities }) {
+function Home({ onSearch, onSaleItem, cities }) {
   const [showAllPopularRoutes, setShowAllPopularRoutes] = useState(false)
+  const [showTerms, setShowTerms] = useState(false)
   const popularRoutes = [
     ['Johannesburg to Cape Town bus', 'johannesburg', 'cape-town'],
     ['Cape Town to Johannesburg bus', 'cape-town', 'johannesburg'],
@@ -607,7 +701,7 @@ function Home({ onSearch, onSale, onSaleItem, cities }) {
         <div className="search-hero-curve" />
         <h1>Search Intercape Bus Routes</h1>
         <SearchPanel onSearch={onSearch} cities={cities} />
-        <p className="pricing-note">Intercape has a dynamic pricing model. There will be demand-driven price fluctuations. Please refer to our <a href="#terms">T&amp;Cs</a> for further information.</p>
+        <p className="pricing-note">Intercape has a dynamic pricing model, so fares may change with demand and availability. Please refer to our <button type="button" onClick={() => setShowTerms(true)}>T&amp;Cs</button> for further information.</p>
       </section>
       <section className="popular-routes-section" aria-labelledby="popular-routes-title">
         <div className="popular-routes-inner">
@@ -630,8 +724,48 @@ function Home({ onSearch, onSale, onSaleItem, cities }) {
           </button>
         </div>
       </section>
-      <SaleItemsPreview onViewAll={onSale} onViewItem={onSaleItem} />
+      <SaleItemsPreview onViewItem={onSaleItem} />
+      {showTerms && <TermsDialog onClose={() => setShowTerms(false)} />}
     </main>
+  )
+}
+
+function TermsDialog({ onClose }) {
+  useEffect(() => {
+    const onKey = (event) => event.key === 'Escape' && onClose()
+    const previousOverflow = document.body.style.overflow
+    document.addEventListener('keydown', onKey)
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = previousOverflow
+    }
+  }, [onClose])
+
+  return (
+    <div className="terms-dialog-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+      <section className="terms-dialog" role="dialog" aria-modal="true" aria-labelledby="terms-dialog-title">
+        <header className="terms-dialog-header">
+          <h2 id="terms-dialog-title">Terms &amp; Conditions</h2>
+          <button type="button" onClick={onClose} aria-label="Close Terms & Conditions"><X size={20} /></button>
+        </header>
+        <p className="terms-dialog-scroll-hint">Scroll down to read</p>
+        <div className="terms-dialog-content">
+          <p>It is the passenger or purchaser’s responsibility to ensure the completeness and correctness of documentation required for cross-border travel and the details on the ticket.</p>
+          <p>Please report to the pick-up point one hour before departure.</p>
+          <p>Each passenger is allowed 15kg (Saver tickets), 20kg (Flexi tickets) or 25kg (Full Flexi tickets) of luggage free of charge on domestic routes, and 30kg on cross-border routes. See the Full Terms &amp; Conditions for further restrictions on luggage.</p>
+          <p>Please refer to the Full Terms &amp; Conditions for rules and applicable fees when changing or cancelling tickets.</p>
+          <ul>
+            <li><strong>Saver:</strong> May be cancelled up to 48 hours before departure, or changed to another date or time up to 15 minutes before departure. Both changes carry a 25% fee.</li>
+            <li><strong>Flexi:</strong> May be cancelled up to 24 hours before departure, or changed to another date or time up to 15 minutes before departure. Both changes carry a 15% fee.</li>
+            <li><strong>Full Flexi:</strong> May be cancelled up to 12 hours before departure, or changed to another date or time up to 15 minutes before departure. Both changes carry a 10% fee.</li>
+          </ul>
+          <p>Intercape broadcasts family-friendly video material on its coaches, promoting the Christian faith.</p>
+          <p>Intercape has a dynamic pricing model. Fares may fluctuate with demand and availability.</p>
+          <p><a href="https://www.intercape.co.za/terms-and-conditions/" target="_blank" rel="noreferrer">Read the full Terms &amp; Conditions</a></p>
+        </div>
+      </section>
+    </div>
   )
 }
 
@@ -984,7 +1118,7 @@ function ServicesPage({ onFindOutMore }) {
   )
 }
 
-function Results({ search, onChangeSearch, onSelectDate, trips, dayStrip, routeError, tripLoading, cities, sort, onSort, onSelectFare, onViewBasket, basketCount }) {
+function Results({ search, onChangeSearch, onSelectDate, trips, dayStrip, routeError, tripLoading, cities, sort, onSort, onSelectFare, onViewBasket, basketCount, onRetry }) {
   const passengers = search.passengers
   const dateLabel = shortDate(search.date)
   const cityName = (id) => cities.find((city) => city.id === id)?.name || (id.startsWith('custom:') ? decodeURIComponent(id.slice(7)) : id)
@@ -1008,6 +1142,7 @@ function Results({ search, onChangeSearch, onSelectDate, trips, dayStrip, routeE
     }),
   ].join('\n')
   const chatUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(whatsappMessage)}`
+  const routeHelpUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hello, I can’t load trips for ${cityName(search.from)} to ${cityName(search.to)} on ${search.date}. Please help me.`)}`
 
   return (
     <main className="results-page">
@@ -1053,7 +1188,7 @@ function Results({ search, onChangeSearch, onSelectDate, trips, dayStrip, routeE
         </div>
 
         <p className="sample-data-note">Timetable shown for your selected travel date.</p>
-        {routeError && <p className="route-error" role="alert">Route data could not be loaded: {routeError.message}</p>}
+        {routeError && <div className="route-error" role="alert"><span>Trips could not be loaded. Try again, or ask our team for help.</span><div><button type="button" onClick={onRetry} disabled={tripLoading}>{tripLoading ? 'Retrying…' : 'Try again'}</button><a href={routeHelpUrl} target="_blank" rel="noreferrer">WhatsApp help</a></div></div>}
         <div className="sort-row">
           <span>Sort departures by</span>
           {[['cheapest', 'Cheapest'], ['earliest', 'Earliest'], ['latest', 'Latest']].map(([value, label]) => (
@@ -1148,15 +1283,16 @@ function BasketSummary({ basket, onRemoveTrip, onChangePassengers, onAddTrip, on
 
 function PassengerDetails({ basket, onBack }) {
   const [submitted, setSubmitted] = useState(false)
-  const [paymentStep, setPaymentStep] = useState(false)
+  const [paymentStep, setPaymentStep] = useState(() => safeSessionRead(PAYMENT_STEP_KEY, false))
   const [paymentLoading, setPaymentLoading] = useState(false)
   const [addressCopied, setAddressCopied] = useState(false)
   const [addressCopyStatus, setAddressCopyStatus] = useState('')
-  const [transactionSignature, setTransactionSignature] = useState('')
-  const [paymentReferenceSubmitted, setPaymentReferenceSubmitted] = useState(false)
+  const [transactionSignature, setTransactionSignature] = useState(() => safeSessionRead(PAYMENT_REFERENCE_KEY, ''))
+  const [paymentReferenceSubmitted, setPaymentReferenceSubmitted] = useState(() => safeSessionRead(PAYMENT_SUBMITTED_KEY, false))
   const [confirmingPayment, setConfirmingPayment] = useState(false)
+  const [transactionSignatureError, setTransactionSignatureError] = useState('')
   const passengerFormRef = useRef(null)
-  const savedPassengerForm = useRef(null)
+  const savedPassengerForm = useRef(safeSessionRead(PASSENGER_DETAILS_KEY, {}))
   const stepTimer = useRef(null)
   const confirmationTimer = useRef(null)
   useEffect(() => () => {
@@ -1166,6 +1302,22 @@ function PassengerDetails({ basket, onBack }) {
   useEffect(() => {
     if (paymentStep) window.scrollTo({ top: 0, behavior: 'auto' })
   }, [paymentStep])
+  useEffect(() => {
+    safeSessionWrite(PAYMENT_STEP_KEY, paymentStep)
+  }, [paymentStep])
+  useEffect(() => {
+    safeSessionWrite(PAYMENT_REFERENCE_KEY, transactionSignature)
+  }, [transactionSignature])
+  useEffect(() => {
+    if (paymentStep || !passengerFormRef.current) return
+    const values = savedPassengerForm.current || {}
+    Array.from(passengerFormRef.current.elements).forEach((field) => {
+      if (!field.name || !(field.name in values)) return
+      if (field.type === 'radio') field.checked = values[field.name] === field.value
+      else if (field.type === 'checkbox') field.checked = Boolean(values[field.name])
+      else field.value = values[field.name] ?? ''
+    })
+  }, [paymentStep, basket])
   if (!basket?.length) return null
   const tripPassengerCount = (item) => Math.max(1, Number(item.passengers) || 1)
   const passengerCount = basket.reduce((sum, item) => sum + tripPassengerCount(item), 0)
@@ -1196,10 +1348,24 @@ function PassengerDetails({ basket, onBack }) {
       const field = form.elements.namedItem(`${prefix}${suffix}`)
       if (field) field.value = value
     }
+    savePassengerDetails({ currentTarget: form })
+  }
+  const savePassengerDetails = (event) => {
+    const form = event.currentTarget
+    const values = {}
+    Array.from(form.elements).forEach((field) => {
+      if (!field.name) return
+      if (field.type === 'checkbox') values[field.name] = field.checked
+      else if (field.type === 'radio') {
+        if (field.checked || !(field.name in values)) values[field.name] = field.checked ? field.value : null
+      } else values[field.name] = field.value
+    })
+    savedPassengerForm.current = values
+    safeSessionWrite(PASSENGER_DETAILS_KEY, values)
   }
   const handleSubmit = (event) => {
     event.preventDefault()
-    savedPassengerForm.current = Object.fromEntries(new FormData(event.currentTarget).entries())
+    savePassengerDetails(event)
     setSubmitted(true)
     setPaymentLoading(true)
     stepTimer.current = window.setTimeout(() => {
@@ -1210,17 +1376,6 @@ function PassengerDetails({ basket, onBack }) {
 
   const returnToPassengerDetails = () => {
     setPaymentStep(false)
-    window.setTimeout(() => {
-      const form = passengerFormRef.current
-      const savedValues = savedPassengerForm.current
-      if (!form || !savedValues) return
-      Array.from(form.elements).forEach((field) => {
-        if (!field.name || !(field.name in savedValues)) return
-        if (field.type === 'radio') field.checked = field.value === savedValues[field.name]
-        else if (field.type === 'checkbox') field.checked = true
-        else field.value = savedValues[field.name]
-      })
-    }, 0)
   }
 
   const copyWalletAddress = async () => {
@@ -1237,9 +1392,15 @@ function PassengerDetails({ basket, onBack }) {
 
   const submitPaymentReference = (event) => {
     event.preventDefault()
+    if (!isSolanaSignature(transactionSignature)) {
+      setTransactionSignatureError('Enter a valid Solana transaction signature (87–88 Base58 characters).')
+      return
+    }
+    setTransactionSignatureError('')
     setConfirmingPayment(true)
     confirmationTimer.current = window.setTimeout(() => {
       setPaymentReferenceSubmitted(true)
+      safeSessionWrite(PAYMENT_SUBMITTED_KEY, true)
       setConfirmingPayment(false)
     }, 1100)
   }
@@ -1250,7 +1411,7 @@ function PassengerDetails({ basket, onBack }) {
         <div className="passenger-details-shell">
           <div className="payment-navigation-row">
             <button type="button" className="passenger-back" onClick={returnToPassengerDetails}><ChevronLeft size={21} /><span>Back to passenger details</span></button>
-            <a className="payment-whatsapp-help" href={`https://wa.me/27745342479?text=${paymentHelpMessage}`} target="_blank" rel="noreferrer" aria-label="Get WhatsApp help paying for this ticket">
+            <a className="payment-whatsapp-help" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${paymentHelpMessage}`} target="_blank" rel="noreferrer" aria-label="Get WhatsApp help paying for this ticket">
               <MessageCircle size={19} /><span>Help with payment</span>
             </a>
           </div>
@@ -1275,11 +1436,7 @@ function PassengerDetails({ basket, onBack }) {
                 {addressCopyStatus && <span className="solana-copy-status" role="status">{addressCopyStatus}</span>}
               </div>
               <figure className="solana-wallet-qr">
-                <img
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodeURIComponent(SOLANA_RECEIVING_ADDRESS)}`}
-                  alt="QR code for the Solana receiving wallet address"
-                  loading="lazy"
-                />
+                <WalletQr />
                 <figcaption>Scan to copy the wallet address</figcaption>
               </figure>
             </div>
@@ -1303,10 +1460,14 @@ function PassengerDetails({ basket, onBack }) {
                   spellCheck="false"
                   placeholder="Paste your transaction signature"
                   value={transactionSignature}
-                  onChange={(event) => setTransactionSignature(event.target.value)}
+                  onChange={(event) => { setTransactionSignature(event.target.value); setTransactionSignatureError('') }}
+                  aria-invalid={Boolean(transactionSignatureError)}
+                  aria-describedby="solana-signature-help"
                   required
                 />
               </div>
+              <small id="solana-signature-help" className="solana-signature-help">Use the transaction signature from your Solana wallet. The signature format is checked here; payment is confirmed only after our team verifies it.</small>
+              {transactionSignatureError && <span className="receipt-validation-error" role="alert">{transactionSignatureError} Check the signature and try again, or <a href={`https://wa.me/${WHATSAPP_NUMBER}?text=${paymentHelpMessage}`} target="_blank" rel="noreferrer">contact us on WhatsApp</a>.</span>}
               <footer className="solana-receipt-footer">
                 <span>Booking total <strong>{money(total)}</strong></span>
                 <button type="submit" className="solana-receipt-button" disabled={confirmingPayment}>
@@ -1316,7 +1477,7 @@ function PassengerDetails({ basket, onBack }) {
             </form>
           </section>
         </div>
-        {paymentReferenceSubmitted && <BookingConfirmationDialog onClose={() => setPaymentReferenceSubmitted(false)} />}
+        {paymentReferenceSubmitted && <BookingConfirmationDialog onClose={() => setPaymentReferenceSubmitted(false)} routeSummary={helpRouteSummary} amount={money(total)} />}
       </main>
     )
   }
@@ -1327,7 +1488,7 @@ function PassengerDetails({ basket, onBack }) {
         <button type="button" className="passenger-back" onClick={onBack} aria-label="Back to trips"><ChevronLeft size={21} /><span>Passenger Details</span></button>
         <p className="passenger-booking-summary">{basket.length} trip{basket.length === 1 ? '' : 's'} · {passengerCount} passenger fare{passengerCount === 1 ? '' : 's'} · <strong>{money(total)}</strong></p>
 
-        <form className="passenger-details-form" ref={passengerFormRef} onSubmit={handleSubmit}>
+        <form className="passenger-details-form" ref={passengerFormRef} onChange={savePassengerDetails} onSubmit={handleSubmit}>
           <section className="passenger-section" aria-labelledby="purchaser-heading">
             <h2 className="passenger-section-heading" id="purchaser-heading">Purchaser Information</h2>
             <div className="passenger-section-content">
@@ -1410,7 +1571,7 @@ function PassengerDetails({ basket, onBack }) {
   )
 }
 
-function BookingConfirmationDialog({ onClose }) {
+function BookingConfirmationDialog({ onClose, routeSummary, amount }) {
   useEffect(() => {
     const onKeyDown = (event) => { if (event.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKeyDown)
@@ -1423,8 +1584,9 @@ function BookingConfirmationDialog({ onClose }) {
       <button className="booking-success-close" type="button" onClick={onClose} aria-label="Close confirmation"><X size={20} /></button>
       <div className="success-checkmark"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" /><path d="m18 33 9 9 20-21" /></svg></div>
       <span className="success-eyebrow">PAYMENT REFERENCE RECEIVED</span>
-      <h2 id="booking-success-title">Thank you</h2>
-      <p className="success-intro">Your payment is awaiting verification. Your ticket will be issued after the payment is confirmed.</p>
+      <h2 id="booking-success-title">Thank you!</h2>
+      <p className="success-intro">Congratulations, we’ve received your transaction signature. Our team will verify the payment and confirm your booking. After confirmation, your ticket will be sent to your WhatsApp.</p>
+      <a className="success-whatsapp-help" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`URGENT: Please help me with my bus ticket payment.\n${routeSummary}\nAmount: ${amount}`)}`} target="_blank" rel="noreferrer"><MessageCircle size={18} /> Need help? Chat with us on WhatsApp</a>
       <button className="success-done-button" type="button" onClick={onClose}>Done</button>
     </section>
   </div>
@@ -1454,7 +1616,7 @@ function ContactPage() {
     <main className="contact-page">
       <section className="contact-intro">
         <h1>CONTACT US</h1>
-        <p>If you need support with the booking process, call our 24-Hour Call Centre at <a href="tel:+27213804400">+27 21 380 4400</a></p>
+        <p>If you need support with the booking process, call our 24-Hour Call Centre at <a href="tel:+19139903930">+1 913 990 3930</a></p>
         <div className="contact-safety-note">
           <strong>Please note</strong>
           <span>Only use the phone numbers on this website to contact us.</span>
@@ -1469,8 +1631,8 @@ function ContactPage() {
         </article>
         <article className="contact-card call-centre">
           <h2>24-Hour Call Centre</h2>
-          <a href="tel:+27213804400">+27 (0) 21 380 4400</a>
-          <a href="https://wa.me/27213804400">WhatsApp</a>
+          <a href="tel:+19139903930">+1 913 990 3930</a>
+          <a href={`https://wa.me/${WHATSAPP_NUMBER}`}>WhatsApp</a>
         </article>
         <article className="contact-card mail-us">
           <h2>Mail us</h2>
@@ -1573,7 +1735,7 @@ function TicketsPage() {
           <span className="ticket-help-icon"><Headset size={25} /></span>
           <h2>Need a hand?</h2>
           <p>Our team can help you with a booking or ticket question.</p>
-          <a href="tel:+27213804400">Call +27 (0) 21 380 4400</a>
+          <a href="tel:+19139903930">Call +1 913 990 3930</a>
         </aside>
       </section>
       {isLoading && <div className="payment-loading-backdrop ticket-lookup-loading" role="status" aria-live="polite">
@@ -1676,9 +1838,18 @@ function WhatsAppWidget() {
 }
 
 export default function App() {
-  const [screen, setScreen] = useState('home')
-  const [selectedFleet, setSelectedFleet] = useState('sleepliner')
-  const [selectedSaleItem, setSelectedSaleItem] = useState(null)
+  const [screen, setScreen] = useState(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('page') === 'for-sale') return 'fleet'
+    const savedBasket = safeSessionRead(BOOKING_BASKET_KEY, [])
+    const savedScreen = safeSessionRead(BOOKING_SCREEN_KEY, 'home')
+    return Array.isArray(savedBasket) && savedBasket.length && ['basket', 'booking'].includes(savedScreen) ? savedScreen : 'home'
+  })
+  const [selectedFleet, setSelectedFleet] = useState(() => new URLSearchParams(window.location.search).get('page') === 'for-sale' ? 'for-sale' : 'sleepliner')
+  const [selectedSaleItem, setSelectedSaleItem] = useState(() => {
+    const itemId = new URLSearchParams(window.location.search).get('item')
+    return saleItems.find((item) => item.id === itemId) || null
+  })
   const [fleetMenuOpen, setFleetMenuOpen] = useState(false)
   const pendingSearchScroll = useRef(false)
   const [search, setSearch] = useState({
@@ -1690,7 +1861,10 @@ export default function App() {
   })
   const [menuOpen, setMenuOpen] = useState(false)
   const [sort, setSort] = useState('cheapest')
-  const [basket, setBasket] = useState([])
+  const [basket, setBasket] = useState(() => {
+    const savedBasket = safeSessionRead(BOOKING_BASKET_KEY, [])
+    return Array.isArray(savedBasket) ? savedBasket : []
+  })
   const cities = useRouteStore((state) => state.cities)
   const trips = useRouteStore((state) => state.trips)
   const dayStrip = useRouteStore((state) => state.dayStrip)
@@ -1698,6 +1872,22 @@ export default function App() {
   const tripLoading = useRouteStore((state) => state.tripLoading)
   const loadCatalog = useRouteStore((state) => state.loadCatalog)
   const loadTrips = useRouteStore((state) => state.loadTrips)
+
+  useEffect(() => {
+    if (basket.length) safeSessionWrite(BOOKING_BASKET_KEY, basket)
+    else {
+      safeSessionRemove(BOOKING_BASKET_KEY)
+      safeSessionRemove(PASSENGER_DETAILS_KEY)
+      safeSessionRemove(PAYMENT_STEP_KEY)
+      safeSessionRemove(PAYMENT_REFERENCE_KEY)
+      safeSessionRemove(PAYMENT_SUBMITTED_KEY)
+      safeSessionRemove(BOOKING_SCREEN_KEY)
+    }
+  }, [basket])
+
+  useEffect(() => {
+    if (basket.length && (screen === 'basket' || screen === 'booking')) safeSessionWrite(BOOKING_SCREEN_KEY, screen)
+  }, [screen, basket.length])
 
   useEffect(() => {
     loadCatalog().catch((error) => console.error('Unable to load local route data.', error))
@@ -1774,7 +1964,6 @@ export default function App() {
       {screen === 'home'
         ? <Home
           onSearch={runSearch}
-          onSale={() => chooseFleet('for-sale')}
           onSaleItem={(item) => { setSelectedFleet('for-sale'); setSelectedSaleItem(item); setScreen('fleet') }}
           cities={cities}
         />
@@ -1788,6 +1977,7 @@ export default function App() {
             cities={cities}
             routeError={routeError}
             tripLoading={tripLoading}
+            onRetry={() => loadTrips(search.from, search.to, search.date, sort).catch((error) => console.error('Unable to retry trip search.', error))}
             sort={sort}
             onSort={setSort}
             onSelectFare={continueBooking}
@@ -1829,12 +2019,28 @@ export default function App() {
           <aside className="menu-drawer" onClick={(event) => event.stopPropagation()}>
             <button type="button" className="menu-close" aria-label="Close menu" onClick={() => setMenuOpen(false)}><X /></button>
             <Logo />
-            <nav>
-              <button type="button" onClick={goToSearch}>Book Now</button>
-              <button type="button" onClick={() => { setScreen('loyalty'); setMenuOpen(false) }}>Loyalty Programme</button>
-              <button type="button" onClick={() => { setScreen('services'); setMenuOpen(false) }}>Services</button>
-              <button type="button" onClick={() => { setScreen('fleet'); setMenuOpen(false) }}>Our Fleet</button>
-              <button type="button" onClick={() => { setScreen('contact'); setMenuOpen(false) }}>Contact Us</button>
+            <nav aria-label="All pages">
+              <div className="mobile-menu-group">
+                <span className="mobile-menu-heading">Explore</span>
+                <button type="button" onClick={goToSearch} aria-current={screen === 'home' || screen === 'results' ? 'page' : undefined}>Book Now</button>
+                <button type="button" onClick={() => { setScreen('tickets'); setMenuOpen(false) }} aria-current={screen === 'tickets' ? 'page' : undefined}>My Tickets</button>
+                <button type="button" onClick={() => { setScreen('profile'); setMenuOpen(false) }} aria-current={screen === 'profile' ? 'page' : undefined}>Profile</button>
+                <button type="button" onClick={() => { setScreen('loyalty'); setMenuOpen(false) }} aria-current={screen === 'loyalty' ? 'page' : undefined}>Loyalty Programme</button>
+                <button type="button" onClick={() => { setScreen('services'); setMenuOpen(false) }} aria-current={screen === 'services' ? 'page' : undefined}>Services</button>
+                <button type="button" onClick={() => { setScreen('contact'); setMenuOpen(false) }} aria-current={screen === 'contact' ? 'page' : undefined}>Contact Us</button>
+              </div>
+              {(basket.length > 0 || (search.from && search.to)) && <div className="mobile-menu-group">
+                <span className="mobile-menu-heading">Your Booking</span>
+                {search.from && search.to && <button type="button" onClick={() => { setScreen('results'); setMenuOpen(false) }} aria-current={screen === 'results' ? 'page' : undefined}>Search Results</button>}
+                {basket.length > 0 && <button type="button" onClick={() => { setScreen('basket'); setMenuOpen(false) }} aria-current={screen === 'basket' ? 'page' : undefined}>Booking Basket ({basket.length})</button>}
+                {basket.length > 0 && <button type="button" onClick={() => { setScreen('booking'); setMenuOpen(false) }} aria-current={screen === 'booking' ? 'page' : undefined}>Passenger Details &amp; Payment</button>}
+              </div>}
+              <div className="mobile-menu-group mobile-menu-fleet-group">
+                <span className="mobile-menu-heading">Fleet &amp; Sales</span>
+                {fleetNavigation.map((item) => item.id === 'for-sale'
+                  ? <a className="mobile-menu-fleet-link" href="/for-sale/" key={item.id}>{item.name}</a>
+                  : <button className="mobile-menu-fleet-link" type="button" key={item.id} onClick={() => chooseFleet(item.id)} aria-current={screen === 'fleet' && selectedFleet === item.id ? 'page' : undefined}>{item.name}</button>)}
+              </div>
             </nav>
           </aside>
         </div>

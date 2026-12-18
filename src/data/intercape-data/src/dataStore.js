@@ -172,7 +172,7 @@ export async function searchTrips({ originId, destinationId, date, sort = 'earli
       core,
     ))
   const pricedTrips = trips.filter((trip) => trip.available)
-  if (!pricedTrips.length) return generatedJourney(core, originId, destinationId, date)
+  if (!pricedTrips.length) return trips.length ? trips : generatedJourney(core, originId, destinationId, date)
   const by = {
     cheapest: (a, b) => (a.price ?? Infinity) - (b.price ?? Infinity),
     earliest: (a, b) => a.sortKey.localeCompare(b.sortKey),
@@ -189,7 +189,7 @@ function generatedJourney(core, originId, destinationId, date) {
   if (!origin || !destination || originId === destinationId) return []
   const path = findRoutePath(core, origin, destination)
   const route = path[0]?.route || [...core.routes.values()][0]
-  const price = Math.max(180, Math.round(path.reduce((sum, segment) => sum + segment.price, 0) / 10) * 10)
+  const price = Math.max(180, roundUpToTen(path.reduce((sum, segment) => sum + segment.price, 0)))
   const durationMin = Math.max(90, path.reduce((sum, segment) => sum + segment.durationMin, 0))
   const depClock = '08:00'
   const departure = new Date(`${date}T${depClock}:00`)
@@ -197,7 +197,7 @@ function generatedJourney(core, originId, destinationId, date) {
   const arrivalDate = `${arrival.getFullYear()}-${String(arrival.getMonth() + 1).padStart(2, '0')}-${String(arrival.getDate()).padStart(2, '0')}`
   const arrivalClock = `${String(arrival.getHours()).padStart(2, '0')}:${String(arrival.getMinutes()).padStart(2, '0')}`
   const operator = core.operators.get(route.operatorId)
-  const makeFare = (id, factor) => ({ id, name: core.fares.get(id)?.label || id, tone: TONES[id], price: Math.round(price * factor / 10) * 10 })
+  const makeFare = (id, factor) => ({ id, name: core.fares.get(id)?.label || id, tone: TONES[id], price: roundUpToTen(price * factor) })
   return [{
     id: `generated-${originId}-${destinationId}-${date}`, sortKey: `${date}T${depClock}`,
     departureCity: origin.name, arrivalCity: destination.name,
@@ -218,7 +218,23 @@ function generatedJourney(core, originId, destinationId, date) {
 
 function estimateJourney(core, originId, destinationId) {
   const path = findRoutePath(core, cityForId(core, originId), cityForId(core, destinationId))
-  return { price: Math.max(180, Math.round(path.reduce((sum, segment) => sum + segment.price, 0) / 10) * 10) }
+  return { price: Math.max(180, roundUpToTen(path.reduce((sum, segment) => sum + segment.price, 0))) }
+}
+
+function roundUpToTen(value) {
+  return Math.ceil(value / 10) * 10
+}
+
+// Estimates use the upper end of recorded fare ranges as a safety margin.
+// Dated source fares remain unchanged; live seat availability is not in this dataset.
+function conservativeFare(profile) {
+  const median = profile?.medianByClass?.saver
+  if (!Number.isFinite(median)) return null
+  const maximum = profile.rangeByClass?.saver?.max
+  const estimate = Number.isFinite(maximum) && maximum > median
+    ? median + (maximum - median) * 0.75
+    : median * 1.25
+  return roundUpToTen(estimate)
 }
 
 function cityForId(core, id) {
@@ -234,11 +250,13 @@ function findRoutePath(core, origin, destination) {
   const cityByName = new Map()
   for (const city of core.cities.values()) for (const name of [city.name, ...city.aliases]) cityByName.set(normalise(name), city.id)
   const graph = new Map()
-  const observedFares = [...core.pairs.values()].map((pair) => pair.lowestFare).filter(Number.isFinite)
+  const observedFares = [...core.routes.values()]
+    .flatMap((route) => Object.values(route.fareProfilesByPair || {}).map(conservativeFare))
+    .filter(Number.isFinite)
   const observedDurations = [...core.pairs.values()]
     .filter((pair) => Number.isFinite(pair.durationMin?.min) && Number.isFinite(pair.durationMin?.max))
     .map((pair) => (pair.durationMin.min + pair.durationMin.max) / 2)
-  const networkFare = medianNumber(observedFares) || 420
+  const networkFare = percentileNumber(observedFares, 0.75) || 420
   const networkDuration = medianNumber(observedDurations) || 360
   const connect = (from, to, route, stops, segmentIndex) => {
     if (!graph.has(from)) graph.set(from, [])
@@ -256,13 +274,13 @@ function findRoutePath(core, origin, destination) {
       return [{
         span,
         count: fareProfile.sampleCount || 0,
-        fare: fareProfile.medianByClass?.saver,
+        fare: conservativeFare(fareProfile),
         duration: durationProfiles[pairId]?.medianMin,
       }]
     }).sort((left, right) => left.span - right.span || right.count - left.count)
     const selected = applicable.find((profile) => Number.isFinite(profile.fare))
     const routeSegmentCount = Math.max(1, stops.length - 1)
-    const routeFareSamples = Object.values(fareProfiles).map((profile) => profile.medianByClass?.saver).filter(Number.isFinite)
+    const routeFareSamples = Object.values(fareProfiles).map(conservativeFare).filter(Number.isFinite)
     const routeDurationSamples = Object.values(durationProfiles).map((profile) => profile.medianMin).filter(Number.isFinite)
     const routeFare = medianNumber(routeFareSamples) || networkFare
     const routeDuration = medianNumber(routeDurationSamples) || networkDuration
@@ -314,6 +332,13 @@ function medianNumber(values) {
   const sorted = [...values].sort((a, b) => a - b)
   const middle = Math.floor(sorted.length / 2)
   return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2
+}
+
+function percentileNumber(values, percentile) {
+  if (!values.length) return null
+  const sorted = [...values].sort((a, b) => a - b)
+  const index = Math.min(sorted.length - 1, Math.ceil((sorted.length - 1) * percentile))
+  return sorted[index]
 }
 
 function getReferenceDate(pair, targetDate, candidateDates) {

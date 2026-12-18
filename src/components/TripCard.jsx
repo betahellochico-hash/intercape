@@ -75,9 +75,9 @@ const fareClassNames = {
 
 /* Fare rules shown in the dialog. Change numbers here, not in the markup. */
 const FARE_RULES = {
-  full: { transferHours: 12, cancelPct: 10, bagKg: 25, discounts: true, seats: true },
-  flexi: { transferHours: 24, cancelPct: 15, bagKg: 20, discounts: true, seats: true },
-  saver: { transferHours: 48, cancelPct: 25, bagKg: 15, discounts: false, seats: false },
+  full: { cancelHours: 12, changeCutoffMinutes: 15, cancelPct: 10, bagKg: 25, discounts: true, seats: true },
+  flexi: { cancelHours: 24, changeCutoffMinutes: 15, cancelPct: 15, bagKg: 20, discounts: true, seats: true },
+  saver: { cancelHours: 48, changeCutoffMinutes: 15, cancelPct: 25, bagKg: 15, discounts: false, seats: false },
 }
 
 /* Logo files. Rename to match your /public/assets/logos folder. */
@@ -162,19 +162,15 @@ function FareDialog({ fareClass, passengers, onClose, onContinue }) {
   const rows = [
     {
       icon: <ArrowLeftRight size={20} aria-hidden="true" />,
-      text: `Unlimited transfers are permitted, as long as they are done at least ${rules.transferHours} hours before departure (difference in fare may be payable).`,
+      text: `Changes to another date or time are permitted up to ${rules.changeCutoffMinutes} minutes before departure; a fare difference may be payable.`,
     },
     {
       icon: <b>{rules.cancelPct}%</b>,
-      text: `${rules.cancelPct}% cancellation fee for cancelling before departure (cancellation must take place ${rules.transferHours} hours or more before departure).`,
-    },
-    {
-      icon: <b>100%</b>,
-      text: `100% cancellation fee for cancelling or transferring after departure (and in the ${rules.transferHours} hours before departure).`,
+      text: `Cancellations made at least ${rules.cancelHours} hours before departure carry a ${rules.cancelPct}% fee.`,
     },
     {
       icon: <Briefcase size={20} aria-hidden="true" />,
-      text: `2 bags up to ${rules.bagKg}kg free of charge.`,
+      text: `${rules.bagKg}kg of luggage is free on domestic routes; 30kg is free on cross-border routes. Further restrictions apply.`,
     },
     {
       icon: <Percent size={20} aria-hidden="true" />,

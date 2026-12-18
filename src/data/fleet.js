@@ -78,7 +78,7 @@ export const fleetModels = [
       'This innovative offering was inspired by the numerous requests and suggestions from our passengers. We recognized the need for a smaller capacity vehicle that could efficiently connect the public to major centers, linking them to their desired Intercape routes. Inter-Connect not only serves as a connection coach but also features on selected routes.',
       'Our Inter-Connect fleet consists of Toyota Coasters. These midi-buses surpass the size of shuttles and conventional mini-bus taxis. Designed to transport large groups of people comfortably, they provide ample seating, space, and utility for school and tour groups alike. Passengers will relish the enhanced comfort and convenience offered during their journey.',
       'Rest assured, Inter-Connect adheres to the same high safety standards as our existing fleet. We prioritize your peace of mind, enabling you to sit back, relax, and enjoy the ride while we handle the driving.',
-      'Tickets for Inter-Connect are now available at all Intercape Travel partners. For more information, contact us via WhatsApp or at +27 21 380 4400, or email info@intercape.co.za to request a call back.',
+      'Tickets for Inter-Connect are now available at all Intercape Travel partners. For more information, contact us via WhatsApp or call +1 913 990 3930, or email info@intercape.co.za to request a call back.',
     ],
     features: [
       { title: 'Two professional drivers per vehicle', icon: 'drivers' },
@@ -106,6 +106,41 @@ export const fleetEntertainment = 'With a vision of Bringing Hope to Africa, Int
 
 export const saleItems = [
   {
+    id: 'new-box-bus-trailer',
+    name: 'New Box / Bus Trailer',
+    price: 'ZAR 430,000',
+    availability: 'For sale',
+    description: 'New box/bus trailer with 2 brake axles and 14-inch tyres. Contact the sales team to ask questions or arrange a viewing, or continue to direct payment.',
+    whatsappInquiry: true,
+    images: [
+      '/assets/inter/inter1.png',
+      '/assets/inter/inter2.png',
+      '/assets/inter/inter3.png',
+      '/assets/inter/inter4.png',
+      '/assets/inter/inter5.png',
+    ],
+  },
+  {
+    id: 'venter-bushbaby',
+    name: 'Venter Bushbaby',
+    price: 'ZAR 36,000',
+    availability: 'In stock',
+    description: 'Venter Bushbaby utility trailer measuring 2.3m x 1.4m x 1m. Contact us on WhatsApp to ask questions or arrange a viewing, or continue to direct payment.',
+    whatsappInquiry: true,
+    images: [
+      '/assets/venter/Venter%202.3M%20x%201.4M%20x%201M%20Utility%20Trailer.jpg',
+      '/assets/venter/Venter%202.3M%20x%201.4M%20x%201M%20Utility%20Trailer2.jpg',
+      '/assets/venter/Venter%202.3M%20x%201.4M%20x%201M%20Utility%20Trailer3.jpg',
+      '/assets/venter/Venter%202.3M%20x%201.4M%20x%201M%20Utility%20Trailer4.jpg',
+      '/assets/venter/Venter%202.3M%20x%201.4M%20x%201M%20Utility%20Trailer5.jpg',
+      '/assets/venter/Venter%202.3M%20x%201.4M%20x%201M%20Utility%20Trailer6.jpg',
+      '/assets/venter/Venter%202.3M%20x%201.4M%20x%201M%20Utility%20Trailer7.jpg',
+      '/assets/venter/Venter%202.3M%20x%201.4M%20x%201M%20Utility%20Trailer9.jpg',
+      '/assets/venter/938672991_2398282284358331_3724604753182171962_n9.jpg',
+    ],
+  },
+  {
+    id: 'bakkie-canopies',
     name: 'Canopies',
     price: 'R15 000 per canopy',
     availability: '3 available',
