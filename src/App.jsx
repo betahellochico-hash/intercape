@@ -36,7 +36,7 @@ import './App.css'
 
 const WHATSAPP_NUMBER = '19139903930'
 const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Hello, I need assistance with my journey.')}`
-const SOLANA_RECEIVING_ADDRESS = 'bARRK7ZUfSrkoKP593Sq2Sp9e2NQfmVVREyLsirS89R'
+const USDT_SOLANA_RECEIVING_ADDRESS = 'bARRK7ZUfSrkoKP593Sq2Sp9e2NQfmVVREyLsirS89R'
 const BOOKING_BASKET_KEY = 'blubus.booking.basket'
 const PASSENGER_DETAILS_KEY = 'blubus.booking.passenger-details'
 const BOOKING_SCREEN_KEY = 'blubus.booking.screen'
@@ -66,7 +66,7 @@ function WalletQr({ size = 220 }) {
   useEffect(() => {
     let active = true
     setFailed(false)
-    QRCode.toDataURL(SOLANA_RECEIVING_ADDRESS, {
+    QRCode.toDataURL(USDT_SOLANA_RECEIVING_ADDRESS, {
       width: size,
       margin: 2,
       errorCorrectionLevel: 'M',
@@ -80,7 +80,7 @@ function WalletQr({ size = 220 }) {
   }, [size, attempt])
 
   return source
-    ? <img src={source} alt="QR code for the Solana receiving wallet address" width={size} height={size} />
+    ? <img src={source} alt="QR code for the USDT on Solana receiving wallet address" width={size} height={size} />
     : failed
       ? <span className="wallet-qr-placeholder wallet-qr-error" style={{ width: size, height: size }} role="alert">QR could not be prepared.<button type="button" onClick={() => setAttempt((current) => current + 1)}>Try again</button><small>You can still copy the wallet address.</small></span>
       : <span className="wallet-qr-placeholder" style={{ width: size, height: size }} role="status">Preparing payment QR…</span>
@@ -554,7 +554,7 @@ function SaleCheckout({ item, onClose }) {
 
   const copyWallet = async () => {
     try {
-      await navigator.clipboard.writeText(SOLANA_RECEIVING_ADDRESS)
+      await navigator.clipboard.writeText(USDT_SOLANA_RECEIVING_ADDRESS)
       setCopied(true)
       window.setTimeout(() => setCopied(false), 2000)
     } catch {
@@ -620,7 +620,7 @@ function SaleCheckout({ item, onClose }) {
     '━━━━━━━━━━━━━━━━━━',
     `*Product:* ${item.name}`,
     `*Amount paid:* ${money(amountDue)}`,
-    `*Payment method:* Solana (SOL)`,
+    `*Payment method:* USDT on Solana`,
     `*Transaction signature:* ${signature}`,
     '',
     '*CUSTOMER*',
@@ -632,7 +632,7 @@ function SaleCheckout({ item, onClose }) {
     `- Location: ${buyer?.city || ''}, ${buyer?.province || ''}`,
     ...(fulfilment === 'delivery' ? [`- Delivery address: ${buyer?.address || ''}`] : [`- Preferred viewing date: ${buyer?.viewingDate || ''}`]),
     '',
-    '_Please verify this transaction on Solana and advise me on the next steps._',
+    '_Please verify this USDT payment on Solana and advise me on the next steps._',
     '━━━━━━━━━━━━━━━━━━',
   ].join('\n'))
   const signatureHelpMessage = encodeURIComponent([
@@ -645,14 +645,24 @@ function SaleCheckout({ item, onClose }) {
     `*WhatsApp:* ${buyer?.phone || ''}`,
     `*Location:* ${buyer?.city || ''}, ${buyer?.province || ''}`,
     '',
-    '_I need help checking my Solana transaction reference._',
+    '_I need help checking my USDT payment on Solana._',
+    '━━━━━━━━━━━━━━━━━━',
+  ].join('\n'))
+  const usdtAmountHelpMessage = encodeURIComponent([
+    '*USDT AMOUNT CONFIRMATION*',
+    '━━━━━━━━━━━━━━━━━━',
+    `*Product:* ${item.name}`,
+    `*Listed price:* ${money(amountDue)} ZAR`,
+    '*Network:* Solana',
+    '',
+    '_Please confirm the exact USDT amount to send before I pay._',
     '━━━━━━━━━━━━━━━━━━',
   ].join('\n'))
 
   return <div className="sale-checkout-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
     <section className="sale-checkout-dialog" role="dialog" aria-modal="true" aria-labelledby="sale-checkout-title">
       <button className="sale-checkout-close" type="button" onClick={onClose} aria-label="Close purchase flow"><X size={20} /></button>
-      <div className="sale-checkout-heading"><span>INTERCAPE FLEET · {step === 'details' ? 'PURCHASE DETAILS' : step === 'payment' ? 'SECURE PAYMENT' : step === 'receipt' ? 'PAYMENT RECEIPT' : step === 'complete' ? 'RECEIPT FORMAT CHECK' : 'PAYMENT REFERENCE'}</span><h2 id="sale-checkout-title">{step === 'complete' ? 'Thank you!' : item.name}</h2><p>{step === 'details' ? 'Add your contact and fulfilment details. Continue to payment or send an enquiry to our team.' : step === 'payment' ? 'Use these details to make your Solana payment. You can enter the transaction signature after you have paid.' : step === 'receipt' ? 'Enter the transaction signature from your Solana wallet to continue.' : 'Your signature has the expected format. The Solana transaction still needs team verification.'}</p></div>
+      <div className="sale-checkout-heading"><span>INTERCAPE FLEET · {step === 'details' ? 'PURCHASE DETAILS' : step === 'payment' ? 'SECURE PAYMENT' : step === 'receipt' ? 'PAYMENT RECEIPT' : step === 'complete' ? 'RECEIPT FORMAT CHECK' : 'PAYMENT REFERENCE'}</span><h2 id="sale-checkout-title">{step === 'complete' ? 'Thank you!' : item.name}</h2><p>{step === 'details' ? 'Add your contact and fulfilment details. Continue to payment or send an enquiry to our team.' : step === 'payment' ? 'Use these details to pay with USDT on Solana. Confirm the exact USDT amount with sales before sending.' : step === 'receipt' ? 'Enter the transaction signature from your wallet to continue.' : 'Your signature has the expected format. The transaction still needs team verification.'}</p></div>
       <div className="sale-progress" role="progressbar" aria-label="Purchase progress" aria-valuemin="1" aria-valuemax="4" aria-valuenow={step === 'details' ? 1 : step === 'payment' ? 2 : step === 'receipt' ? 3 : 4}>
         <div className="sale-progress-track"><span style={{ width: step === 'details' ? '25%' : step === 'payment' ? '50%' : step === 'receipt' ? '75%' : '100%' }} /></div>
         <div className="sale-progress-labels"><span className={step === 'details' ? 'active' : 'done'}>Your details</span><span className={step === 'payment' ? 'active' : step === 'receipt' || step === 'complete' ? 'done' : ''}>Payment</span><span className={step === 'receipt' ? 'active' : step === 'complete' ? 'done' : ''}>Receipt</span><span className={step === 'complete' ? 'done' : ''}>Verification</span></div>
@@ -689,16 +699,17 @@ function SaleCheckout({ item, onClose }) {
         <button type="button" className="sale-checkout-back" onClick={() => setStep('details')}><ChevronLeft size={17} /> Edit purchase details</button>
         <div className="sale-payment-summary"><span>{item.name}</span><strong>{money(amountDue)} <small>ZAR</small></strong><small>{deposit ? '50% viewing deposit · balance due after viewing' : 'Full payment'}</small></div>
         {fulfilment === 'delivery' && <p className="sale-delivery-confirmation">Delivery requested to {buyer?.city}, {buyer?.province}. Final delivery timing and cost will be confirmed with you.</p>}
-        <div className="sale-crypto-facts"><span>Cryptocurrency <strong>Solana (SOL)</strong></span><span>Network <strong>Solana</strong></span></div>
-        <div className="sale-wallet"><div><small>RECEIVING WALLET</small><code>{SOLANA_RECEIVING_ADDRESS}</code><button type="button" onClick={copyWallet}><Copy size={15} /> {copied ? 'Copied' : 'Copy address'}</button></div><WalletQr size={150} /></div>
-        <p className="sale-crypto-warning">Send SOL only over the Solana network. Confirm the agreed SOL amount with the sales team; this demo does not calculate a live exchange rate.</p>
+        <div className="sale-crypto-facts"><span>Cryptocurrency <strong>USDT</strong></span><span>Network <strong>Solana</strong></span></div>
+        <div className="sale-wallet"><div><small>USDT ON SOLANA RECEIVING WALLET</small><code>{USDT_SOLANA_RECEIVING_ADDRESS}</code><button type="button" onClick={copyWallet}><Copy size={15} /> {copied ? 'Copied' : 'Copy address'}</button></div><WalletQr size={150} /></div>
+        <p className="sale-crypto-warning">Send USDT only over the Solana network to this address. The listed price is in ZAR; confirm the exact USDT amount with sales before sending. We don’t calculate a live exchange rate.</p>
+        <a className="sale-checkout-whatsapp sale-usdt-help" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${usdtAmountHelpMessage}`} target="_blank" rel="noreferrer"><MessageCircle size={17} /> Confirm USDT amount with sales</a>
         <div className="sale-payment-next-step"><span>After sending the payment</span><p>Return here and enter the transaction signature from your wallet. We’ll show the receipt step separately.</p></div>
         <button className="sale-checkout-primary" type="button" onClick={continueToReceipt}>I’ve sent payment <ChevronRight size={18} /></button>
       </div>}
 
       {step === 'receipt' && <div className="sale-payment-step sale-receipt-step">
         <button type="button" className="sale-checkout-back" onClick={() => setStep('payment')}><ChevronLeft size={17} /> Back to payment instructions</button>
-        <div className="sale-payment-summary"><span>Receipt for {item.name}</span><strong>{money(amountDue)} <small>ZAR</small></strong><small>Solana network · {deposit ? '50% viewing deposit' : 'Full payment'}</small></div>
+        <div className="sale-payment-summary"><span>Receipt for {item.name}</span><strong>{money(amountDue)} <small>ZAR</small></strong><small>USDT on Solana · {deposit ? '50% viewing deposit' : 'Full payment'}</small></div>
         <form className="sale-receipt-form" onSubmit={submitReference}>
           <label htmlFor="sale-receipt">Solana transaction signature</label>
           <p className="sale-receipt-instructions">Open your wallet’s transaction history, choose this payment, and copy its transaction signature. Paste it below exactly as shown.</p>
@@ -1405,7 +1416,7 @@ function PassengerDetails({ basket, onBack }) {
   const passengerCount = basket.reduce((sum, item) => sum + tripPassengerCount(item), 0)
   const total = basket.reduce((sum, item) => sum + item.fareClass.price * tripPassengerCount(item), 0)
   const helpRouteSummary = basket.map((item, index) => `Trip ${index + 1}: ${item.trip.departureCity} to ${item.trip.arrivalCity}`).join('\n')
-  const paymentHelpMessage = encodeURIComponent(`*INTERCAPE TICKET PAYMENT HELP*\n\n*Route:*\n${helpRouteSummary}\n\n*Amount to pay:* ${money(total)}\n\n_Kindly help me with paying for my ticket._`)
+  const paymentHelpMessage = encodeURIComponent(`*INTERCAPE TICKET PAYMENT HELP*\n\n*Route:*\n${helpRouteSummary}\n\n*Ticket total:* ${money(total)} ZAR\n*Payment method:* USDT on Solana\n\n_Please confirm the exact USDT amount to send for this fare before I pay._`)
   const countries = [
     ['+27', 'South Africa'], ['+267', 'Botswana'], ['+266', 'Lesotho'],
     ['+258', 'Mozambique'], ['+264', 'Namibia'], ['+268', 'Eswatini'], ['+263', 'Zimbabwe'],
@@ -1462,7 +1473,7 @@ function PassengerDetails({ basket, onBack }) {
 
   const copyWalletAddress = async () => {
     try {
-      await navigator.clipboard.writeText(SOLANA_RECEIVING_ADDRESS)
+      await navigator.clipboard.writeText(USDT_SOLANA_RECEIVING_ADDRESS)
       setAddressCopied(true)
       setAddressCopyStatus('Wallet address copied to clipboard.')
       window.setTimeout(() => setAddressCopied(false), 2200)
@@ -1502,7 +1513,7 @@ function PassengerDetails({ basket, onBack }) {
     `*Amount:* ${money(total)}`,
     `*Transaction signature entered:* ${transactionSignature || 'Unable to provide'}`,
     '',
-    '_I need help checking my Solana payment receipt._',
+    '_I need help checking my USDT payment receipt on Solana._',
     '━━━━━━━━━━━━━━━━━━',
   ].join('\n'))
 
@@ -1518,19 +1529,19 @@ function PassengerDetails({ basket, onBack }) {
           </div>
           <section className="solana-payment-card" aria-labelledby="solana-payment-title">
             <div className="solana-payment-heading">
-              <span className="solana-token-mark" aria-hidden="true">◎</span>
-              <div><p>PAYMENT METHOD</p><h1 id="solana-payment-title">Solana (SOL) payment details</h1></div>
+              <span className="solana-token-mark" aria-hidden="true">₮</span>
+              <div><p>PAYMENT METHOD</p><h1 id="solana-payment-title">USDT on Solana payment details</h1></div>
             </div>
             <div className="solana-payment-total" aria-label={`Amount due ${money(total)} South African rand`}>
               <span>AMOUNT DUE</span>
               <strong>{money(total)}</strong>
-              <small>ZAR <i /> SOLANA NETWORK</small>
+              <small>ZAR <i /> USDT · SOLANA NETWORK</small>
             </div>
 
             <div className="solana-wallet-block">
               <div className="solana-wallet-copy">
-                <span className="solana-eyebrow">RECEIVING WALLET ADDRESS</span>
-                <code>{SOLANA_RECEIVING_ADDRESS}</code>
+                <span className="solana-eyebrow">USDT ON SOLANA RECEIVING ADDRESS</span>
+                <code>{USDT_SOLANA_RECEIVING_ADDRESS}</code>
                 <button type="button" className="copy-wallet-button" onClick={copyWalletAddress}>
                   <Copy size={16} /> {addressCopied ? 'Copied' : 'Copy wallet address'}
                 </button>
@@ -1538,15 +1549,15 @@ function PassengerDetails({ basket, onBack }) {
               </div>
               <figure className="solana-wallet-qr">
                 <WalletQr />
-                <figcaption>Scan to copy the wallet address</figcaption>
+                <figcaption>Use this address for USDT on Solana</figcaption>
               </figure>
             </div>
 
             <section className="solana-instructions" aria-labelledby="solana-instructions-title">
               <h2 id="solana-instructions-title">3 steps to pay</h2>
               <ol>
-                <li>Open your wallet and choose <strong>Send SOL</strong> on the <strong>Solana network</strong>.</li>
-                <li>Scan or copy the address above and send the SOL amount for the Rand total shown.</li>
+                <li>Open your wallet and choose <strong>USDT</strong> on the <strong>Solana network</strong>.</li>
+                <li>Scan or copy the address above. The fare is shown in ZAR; ask sales to confirm the exact USDT amount before sending.</li>
                 <li>After sending, tap <strong>I have paid</strong>. We’ll ask for your transaction signature in a separate step.</li>
               </ol>
             </section>
@@ -1673,9 +1684,9 @@ function PaymentReceiptDialog({ value, error, confirming, onChange, onClose, onS
   return <div className="payment-receipt-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !confirming) onClose() }}>
     <section className="payment-receipt-dialog" role="dialog" aria-modal="true" aria-labelledby="payment-receipt-title">
       <button className="payment-receipt-close" type="button" onClick={onClose} disabled={confirming} aria-label="Close receipt entry"><X size={20} /></button>
-      <span className="payment-receipt-eyebrow">PAYMENT RECEIPT · SOLANA</span>
+      <span className="payment-receipt-eyebrow">PAYMENT RECEIPT · USDT ON SOLANA</span>
       <h2 id="payment-receipt-title">Enter your transaction signature</h2>
-      <p>Copy the signature for this payment from your Solana wallet’s transaction history, then paste it below.</p>
+      <p>Copy the signature for this USDT payment from your wallet’s transaction history, then paste it below.</p>
       <div className="payment-receipt-tip" id="payment-receipt-tip"><strong>Where to find it</strong><span>Open your wallet → History → select this payment → Copy transaction signature.</span></div>
       <form className="payment-receipt-entry-form" onSubmit={onSubmit}>
         <label htmlFor="solana-transaction-signature">Solana transaction signature</label>
@@ -1721,7 +1732,7 @@ function BookingConfirmationDialog({ onClose, routeSummary, amount, transactionS
       <span className="success-eyebrow">SIGNATURE FORMAT ACCEPTED</span>
       <h2 id="booking-success-title">Congratulations!</h2>
       <p className="success-intro">Your transaction signature has the expected format. Our team still needs to verify the payment on Solana before confirming your booking. After verification, your ticket will be sent to your WhatsApp.</p>
-      <a className="success-whatsapp-help" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`*INTERCAPE TICKET PAYMENT RECEIPT*\n━━━━━━━━━━━━━━━━━━\n*Route:*\n${routeSummary}\n*Amount:* ${amount}\n*Solana transaction signature:* ${transactionSignature}\n\n_Please verify this payment and confirm my booking._\n━━━━━━━━━━━━━━━━━━`)}`} target="_blank" rel="noreferrer"><MessageCircle size={18} /> Send receipt to sales on WhatsApp</a>
+      <a className="success-whatsapp-help" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`*INTERCAPE TICKET PAYMENT RECEIPT · USDT ON SOLANA*\n━━━━━━━━━━━━━━━━━━\n*Route:*\n${routeSummary}\n*Fare total:* ${amount} ZAR\n*Payment method:* USDT on Solana\n*Transaction signature:* ${transactionSignature}\n\n_Please verify this payment and confirm my booking._\n━━━━━━━━━━━━━━━━━━`)}`} target="_blank" rel="noreferrer"><MessageCircle size={18} /> Send receipt to sales on WhatsApp</a>
       <button className="success-done-button" type="button" onClick={onClose}>Done</button>
     </section>
   </div>
