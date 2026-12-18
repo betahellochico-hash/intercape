@@ -607,7 +607,7 @@ function SaleCheckout({ item, onClose }) {
   const submitReference = (event) => {
     event.preventDefault()
     if (!isSolanaSignature(signature)) {
-      setSignatureError('Enter a valid Solana transaction signature (87–88 Base58 characters).')
+      setSignatureError('That signature could not be accepted. Copy it directly from your wallet and try again.')
       setSignatureRejected(true)
       return
     }
@@ -652,7 +652,7 @@ function SaleCheckout({ item, onClose }) {
   return <div className="sale-checkout-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
     <section className="sale-checkout-dialog" role="dialog" aria-modal="true" aria-labelledby="sale-checkout-title">
       <button className="sale-checkout-close" type="button" onClick={onClose} aria-label="Close purchase flow"><X size={20} /></button>
-      <div className="sale-checkout-heading"><span>INTERCAPE FLEET · {step === 'details' ? 'PURCHASE DETAILS' : step === 'payment' ? 'SECURE PAYMENT' : step === 'receipt' ? 'PAYMENT RECEIPT' : step === 'complete' ? 'RECEIPT FORMAT CHECK' : 'PAYMENT REFERENCE'}</span><h2 id="sale-checkout-title">{step === 'complete' ? 'Thank you!' : item.name}</h2><p>{step === 'details' ? 'Add your contact and fulfilment details. Continue to payment or send an enquiry to our team.' : step === 'payment' ? 'Use these details to make your Solana payment. You can enter the transaction signature after you have paid.' : step === 'receipt' ? 'Paste the transaction signature from your Solana wallet. We’ll check its format, then our team will verify the payment.' : 'Your signature format has been checked. The Solana transaction still needs team verification.'}</p></div>
+      <div className="sale-checkout-heading"><span>INTERCAPE FLEET · {step === 'details' ? 'PURCHASE DETAILS' : step === 'payment' ? 'SECURE PAYMENT' : step === 'receipt' ? 'PAYMENT RECEIPT' : step === 'complete' ? 'RECEIPT FORMAT CHECK' : 'PAYMENT REFERENCE'}</span><h2 id="sale-checkout-title">{step === 'complete' ? 'Thank you!' : item.name}</h2><p>{step === 'details' ? 'Add your contact and fulfilment details. Continue to payment or send an enquiry to our team.' : step === 'payment' ? 'Use these details to make your Solana payment. You can enter the transaction signature after you have paid.' : step === 'receipt' ? 'Enter the transaction signature from your Solana wallet to continue.' : 'Your signature has the expected format. The Solana transaction still needs team verification.'}</p></div>
       <div className="sale-progress" role="progressbar" aria-label="Purchase progress" aria-valuemin="1" aria-valuemax="4" aria-valuenow={step === 'details' ? 1 : step === 'payment' ? 2 : step === 'receipt' ? 3 : 4}>
         <div className="sale-progress-track"><span style={{ width: step === 'details' ? '25%' : step === 'payment' ? '50%' : step === 'receipt' ? '75%' : '100%' }} /></div>
         <div className="sale-progress-labels"><span className={step === 'details' ? 'active' : 'done'}>Your details</span><span className={step === 'payment' ? 'active' : step === 'receipt' || step === 'complete' ? 'done' : ''}>Payment</span><span className={step === 'receipt' ? 'active' : step === 'complete' ? 'done' : ''}>Receipt</span><span className={step === 'complete' ? 'done' : ''}>Verification</span></div>
@@ -703,7 +703,7 @@ function SaleCheckout({ item, onClose }) {
           <label htmlFor="sale-receipt">Solana transaction signature</label>
           <p className="sale-receipt-instructions">Open your wallet’s transaction history, choose this payment, and copy its transaction signature. Paste it below exactly as shown.</p>
           <input id="sale-receipt" value={signature} onChange={(event) => { setSignature(event.target.value); setSignatureError('') }} autoComplete="off" spellCheck="false" placeholder="Paste transaction signature" required aria-invalid={Boolean(signatureError)} aria-describedby="sale-receipt-help" />
-          <small id="sale-receipt-help">A valid Solana signature is 87–88 Base58 characters. This format check does not confirm payment; our team verifies the transaction on-chain.</small>
+          <small id="sale-receipt-help">Copy the signature directly from your wallet. Our team will confirm your payment before completing the sale.</small>
           {signatureError && <span className="receipt-validation-error" role="alert">{signatureError}</span>}
           <button className="sale-checkout-primary" type="submit">Continue <ChevronRight size={18} /></button>
         </form>
@@ -724,7 +724,7 @@ function SaleCheckout({ item, onClose }) {
           <div className="sale-rejection-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" /><path d="m22 22 20 20m0-20L22 42" /></svg></div>
           <span>PAYMENT REFERENCE NOT ACCEPTED</span>
           <h3 id="sale-signature-rejected-title">Check your transaction signature</h3>
-          <p id="sale-signature-rejected-copy">A Solana signature must contain 87–88 Base58 characters. Copy the transaction signature from your wallet and try again. This check does not verify whether payment was sent.</p>
+          <p id="sale-signature-rejected-copy">We couldn’t use that signature. Copy it directly from your wallet and try again, or contact our team for help.</p>
           <button type="button" className="sale-checkout-primary" onClick={() => setSignatureRejected(false)}>Review signature</button>
           <a className="sale-checkout-whatsapp" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${signatureHelpMessage}`} target="_blank" rel="noreferrer"><MessageCircle size={17} /> Get help on WhatsApp</a>
         </section>
@@ -1475,7 +1475,7 @@ function PassengerDetails({ basket, onBack }) {
   const submitPaymentReference = (event) => {
     event.preventDefault()
     if (!isSolanaSignature(transactionSignature)) {
-      setTransactionSignatureError('Enter a valid Solana transaction signature (87–88 Base58 characters).')
+      setTransactionSignatureError('That signature could not be accepted. Copy it directly from your wallet and try again.')
       setTransactionSignatureRejected(true)
       return
     }
@@ -1676,11 +1676,10 @@ function PaymentReceiptDialog({ value, error, confirming, onChange, onClose, onS
       <span className="payment-receipt-eyebrow">PAYMENT RECEIPT · SOLANA</span>
       <h2 id="payment-receipt-title">Enter your transaction signature</h2>
       <p>Copy the signature for this payment from your Solana wallet’s transaction history, then paste it below.</p>
-      <div className="payment-receipt-tip"><strong>Where to find it</strong><span>Open your wallet → History → select this payment → Copy transaction signature.</span></div>
+      <div className="payment-receipt-tip" id="payment-receipt-tip"><strong>Where to find it</strong><span>Open your wallet → History → select this payment → Copy transaction signature.</span></div>
       <form className="payment-receipt-entry-form" onSubmit={onSubmit}>
         <label htmlFor="solana-transaction-signature">Solana transaction signature</label>
-        <input id="solana-transaction-signature" type="text" autoComplete="off" autoCapitalize="none" spellCheck="false" placeholder="Paste the signature from your wallet" value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={Boolean(error)} aria-describedby="solana-signature-help" />
-        <small id="solana-signature-help">It should be 87–88 Base58 characters. We check the format here; our team still needs to verify the payment on Solana.</small>
+        <input id="solana-transaction-signature" type="text" autoComplete="off" autoCapitalize="none" spellCheck="false" placeholder="Paste the signature from your wallet" value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={Boolean(error)} aria-describedby="payment-receipt-tip" />
         {error && <span className="receipt-validation-error" role="alert">{error}</span>}
         <button type="submit" className="solana-receipt-button" disabled={confirming}>{confirming ? <><span className="button-spinner" aria-hidden="true" /> Checking signature…</> : <>Continue <ChevronRight size={18} /></>}</button>
       </form>
@@ -1699,8 +1698,8 @@ function PaymentSignatureRejectedDialog({ onReview, helpUrl }) {
     <section className="payment-signature-rejected" role="alertdialog" aria-modal="true" aria-labelledby="payment-signature-rejected-title" aria-describedby="payment-signature-rejected-copy">
       <div className="sale-rejection-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" /><path d="m22 22 20 20m0-20L22 42" /></svg></div>
       <span>RECEIPT SIGNATURE NOT ACCEPTED</span>
-      <h2 id="payment-signature-rejected-title">Check the signature format</h2>
-      <p id="payment-signature-rejected-copy">A Solana transaction signature must contain 87–88 Base58 characters. This format check does not mean your payment failed. Copy the signature from your wallet and try again.</p>
+      <h2 id="payment-signature-rejected-title">We couldn’t use that signature</h2>
+      <p id="payment-signature-rejected-copy">Copy the transaction signature directly from your wallet and try again. If you’re stuck, our team can help on WhatsApp.</p>
       <button className="solana-receipt-button" type="button" onClick={onReview}>Review signature</button>
       <a className="payment-signature-help-link" href={helpUrl} target="_blank" rel="noreferrer"><MessageCircle size={17} /> Need help? Contact us on WhatsApp</a>
     </section>
