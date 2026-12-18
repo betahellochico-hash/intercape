@@ -25,7 +25,10 @@
           "itemListElement": [
             { "@type": "ListItem", "position": 1, "name": "New Box / Bus Trailer", "url": "https://www.intercapebusticket.co.za/for-sale/#new-box-bus-trailer" },
             { "@type": "ListItem", "position": 2, "name": "Venter Bushbaby", "url": "https://www.intercapebusticket.co.za/for-sale/#venter-bushbaby" },
-            { "@type": "ListItem", "position": 3, "name": "Bakkie Canopies", "url": "https://www.intercapebusticket.co.za/for-sale/#bakkie-canopies" }
+            { "@type": "ListItem", "position": 3, "name": "Bakkie Canopies", "url": "https://www.intercapebusticket.co.za/for-sale/#bakkie-canopies" },
+            { "@type": "ListItem", "position": 4, "name": "2019 Cage Trailers", "url": "https://www.intercapebusticket.co.za/for-sale/#cage-trailers" },
+            { "@type": "ListItem", "position": 5, "name": "Luggage Solution for Coach Firm", "url": "https://www.intercapebusticket.co.za/for-sale/#luggage-solution-for-coach-firm" },
+            { "@type": "ListItem", "position": 6, "name": "2019 Volvo B11R / Marcopolo 1350 New G7", "url": "https://www.intercapebusticket.co.za/for-sale/#volvo-b11r-marcopolo-g7" }
           ]
         }
       }
@@ -38,7 +41,7 @@
       .top { padding: 14px max(20px, calc((100% - 1080px) / 2)); background: #fff; border-bottom: 1px solid #e9e5e1; }
       .top a { color: #302d2e; font-weight: 800; text-decoration: none; }
       main { width: min(100% - 32px, 1080px); margin: 0 auto; padding: 34px 0 64px; }
-      .intro { padding: clamp(24px, 5vw, 48px); border-radius: 20px; background: #fff; box-shadow: 0 10px 35px #27222612; }
+      .page-title { margin: 0 0 18px; }
       .eyebrow { color: #e16b1b; font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
       h1 { margin: 10px 0 12px; font-size: clamp(32px, 6vw, 52px); line-height: 1.05; }
       h2 { margin: 0 0 10px; font-size: clamp(22px, 3.5vw, 29px); }
@@ -64,11 +67,7 @@
   <body>
     <header class="top"><a href="/">Intercape · Fleet Sales</a></header>
     <main>
-      <section class="intro">
-        <span class="eyebrow">Intercape fleet sales</span>
-        <h1>Trailers for Sale South Africa</h1>
-        <p>Browse new trailers for sale in South Africa and bakkie canopies for sale, with current photos and prices. Listings include a new box/bus trailer, a Venter Bushbaby utility trailer and bakkie canopies. Contact the sales team to check the latest availability or arrange a viewing.</p>
-      </section>
+      <h1 class="page-title">Fleet listings</h1>
 
       <section class="listings" aria-label="Trailers and canopies for sale">
         <article class="listing" id="new-box-bus-trailer">
@@ -80,7 +79,6 @@
             <p>New box/bus trailer with 2 brake axles and 14-inch tyres. Browse the gallery or contact sales to ask about the trailer and arrange a viewing.</p>
             <div class="actions">
               <a class="primary" href="/?page=for-sale&amp;item=new-box-bus-trailer">View listing &amp; checkout</a>
-              <a href="https://wa.me/19139903930?text=Hello%2C%20I%E2%80%99m%20enquiring%20about%20the%20New%20Box%20%2F%20Bus%20Trailer%20listed%20for%20ZAR%20430%2C000.%20Please%20share%20more%20information.">Ask on WhatsApp</a>
             </div>
           </div>
         </article>
@@ -94,7 +92,6 @@
             <p>Venter Bushbaby measuring 2.3m × 1.4m × 1m. Contact the team to confirm availability and arrange a viewing.</p>
             <div class="actions">
               <a class="primary" href="/?page=for-sale&amp;item=venter-bushbaby">View listing &amp; checkout</a>
-              <a href="https://wa.me/19139903930?text=Hello%2C%20I%E2%80%99m%20enquiring%20about%20the%20Venter%20Bushbaby%20utility%20trailer%20listed%20for%20ZAR%2036%2C000.%20Please%20share%20more%20information.">Ask on WhatsApp</a>
             </div>
           </div>
         </article>
@@ -108,15 +105,47 @@
             <p>Three canopies are listed as available. Ask the sales team for current stock, fitment details and viewing arrangements.</p>
             <div class="actions">
               <a class="primary" href="/?page=for-sale&amp;item=bakkie-canopies">View listing &amp; checkout</a>
-              <a href="https://wa.me/19139903930?text=Hello%2C%20I%E2%80%99m%20enquiring%20about%20the%20bakkie%20canopies%20listed%20for%20R15%2C000%20each.%20Please%20share%20more%20information.">Ask on WhatsApp</a>
             </div>
+          </div>
+        </article>
+
+        <article class="listing" id="cage-trailers">
+          <img src="/assets/cage-trailer-01.png" alt="2019 cage trailer for coach luggage and commercial goods" width="554" height="554">
+          <div class="listing-copy">
+            <span class="eyebrow">Cage trailer</span>
+            <h2>2019 Cage Trailers</h2>
+            <p class="price">R450,000 per trailer</p>
+            <p>Cage trailers for coach luggage and commercial goods. Ten available.</p>
+            <div class="actions"><a class="primary" href="/?page=for-sale&amp;item=cage-trailers">View listing &amp; checkout</a></div>
+          </div>
+        </article>
+
+        <article class="listing" id="luggage-solution-for-coach-firm">
+          <img src="https://www.showbus.co.uk/0/Megabus%20Van%20Hool%20Astromega%2050231%20A4371.JPG" alt="Coach luggage solution trailer listing" width="554" height="554" loading="lazy">
+          <div class="listing-copy">
+            <span class="eyebrow">Coach luggage solution</span>
+            <h2>Luggage Solution for Coach Firm</h2>
+            <p class="price">R200,000</p>
+            <p>Purpose-built luggage trailer designed to be towed behind a coach. Available.</p>
+            <div class="actions"><a class="primary" href="/?page=for-sale&amp;item=luggage-solution-for-coach-firm">View listing &amp; checkout</a></div>
+          </div>
+        </article>
+
+        <article class="listing" id="volvo-b11r-marcopolo-g7">
+          <img src="/assets/coach-01.png" alt="2019 Volvo B11R coach with Marcopolo 1350 New G7 body for sale" width="554" height="554" loading="lazy">
+          <div class="listing-copy">
+            <span class="eyebrow">Coach for sale</span>
+            <h2>2019 Volvo B11R / Marcopolo 1350 New G7</h2>
+            <p class="price">R2,250,000 per bus</p>
+            <p>2019 Volvo B11R coach with Marcopolo 1350 New G7 body. Ten available.</p>
+            <div class="actions"><a class="primary" href="/?page=for-sale&amp;item=volvo-b11r-marcopolo-g7">View listing &amp; checkout</a></div>
           </div>
         </article>
       </section>
 
       <section class="info">
         <h2>Trailer and bakkie canopy prices</h2>
-        <p>Current listed prices include the new box/bus trailer at ZAR 430,000, the Venter Bushbaby at ZAR 36,000 and bakkie canopies at R15,000 each. Trailer prices in South Africa vary by model, condition and specification; contact us to confirm the details and current availability for each listing.</p>
+        <p>Current listed prices include the new box/bus trailer at ZAR 430,000, the Venter Bushbaby at ZAR 36,000, bakkie canopies at R15,000 each, 2019 cage trailers at R450,000 each, the coach luggage solution at R200,000 and the 2019 Volvo coach at R2,250,000. Contact us to confirm the details and current availability for each listing.</p>
         <h3>Looking for second-hand trailers or canopies?</h3>
         <p>Second-hand trailer and second-hand bakkie canopy stock can change. Contact the sales team to ask what is currently available; this page describes the listings shown above and does not promise additional stock.</p>
         <h3>Looking for trailer manufacturers, dealers or canopy suppliers in South Africa?</h3>

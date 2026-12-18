@@ -148,6 +148,7 @@ export const saleItems = [
     images: ['/assets/canopy-01.png', '/assets/canopy-02.png', '/assets/canopy-03.png'],
   },
   {
+    id: 'cage-trailers',
     name: '2019 Cage Trailers',
     price: 'R450 000 per trailer',
     availability: '10 available',
@@ -155,6 +156,7 @@ export const saleItems = [
     images: ['/assets/cage-trailer-01.png', '/assets/cage-trailer-02.png', '/assets/cage-trailer-03.png'],
   },
   {
+    id: 'luggage-solution-for-coach-firm',
     name: 'Luggage Solution for Coach Firm',
     price: 'R200 000',
     availability: 'Available',
@@ -162,6 +164,7 @@ export const saleItems = [
     images: ['https://www.showbus.co.uk/0/Megabus%20Van%20Hool%20Astromega%2050231%20A4371.JPG'],
   },
   {
+    id: 'volvo-b11r-marcopolo-g7',
     name: '2019 Volvo B11R / Marcopolo 1350 New G7',
     price: 'R2 250 000 per bus',
     availability: '10 available',
