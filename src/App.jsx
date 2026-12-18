@@ -1371,6 +1371,8 @@ function PassengerDetails({ basket, onBack }) {
   const [paymentReferenceSubmitted, setPaymentReferenceSubmitted] = useState(() => safeSessionRead(PAYMENT_SUBMITTED_KEY, false))
   const [confirmingPayment, setConfirmingPayment] = useState(false)
   const [transactionSignatureError, setTransactionSignatureError] = useState('')
+  const [receiptEntryOpen, setReceiptEntryOpen] = useState(false)
+  const [transactionSignatureRejected, setTransactionSignatureRejected] = useState(false)
   const passengerFormRef = useRef(null)
   const savedPassengerForm = useRef(safeSessionRead(PASSENGER_DETAILS_KEY, {}))
   const stepTimer = useRef(null)
@@ -1474,16 +1476,35 @@ function PassengerDetails({ basket, onBack }) {
     event.preventDefault()
     if (!isSolanaSignature(transactionSignature)) {
       setTransactionSignatureError('Enter a valid Solana transaction signature (87–88 Base58 characters).')
+      setTransactionSignatureRejected(true)
       return
     }
     setTransactionSignatureError('')
     setConfirmingPayment(true)
     confirmationTimer.current = window.setTimeout(() => {
       setPaymentReferenceSubmitted(true)
+      setReceiptEntryOpen(false)
       safeSessionWrite(PAYMENT_SUBMITTED_KEY, true)
       setConfirmingPayment(false)
     }, 1100)
   }
+
+  const openReceiptEntry = () => {
+    setTransactionSignatureError('')
+    setTransactionSignatureRejected(false)
+    setReceiptEntryOpen(true)
+  }
+
+  const signatureHelpMessage = encodeURIComponent([
+    '*INTERCAPE TICKET PAYMENT HELP*',
+    '━━━━━━━━━━━━━━━━━━',
+    `*Route:* ${helpRouteSummary.replaceAll('\n', ' | ')}`,
+    `*Amount:* ${money(total)}`,
+    `*Transaction signature entered:* ${transactionSignature || 'Unable to provide'}`,
+    '',
+    '_I need help checking my Solana payment receipt._',
+    '━━━━━━━━━━━━━━━━━━',
+  ].join('\n'))
 
   if (paymentStep) {
     return (
@@ -1526,38 +1547,29 @@ function PassengerDetails({ basket, onBack }) {
               <ol>
                 <li>Open your wallet and choose <strong>Send SOL</strong> on the <strong>Solana network</strong>.</li>
                 <li>Scan or copy the address above and send the SOL amount for the Rand total shown.</li>
-                <li>After sending, paste your transaction signature below and tap <strong>I have paid</strong>.</li>
+                <li>After sending, tap <strong>I have paid</strong>. We’ll ask for your transaction signature in a separate step.</li>
               </ol>
             </section>
 
-            <form className="solana-receipt-form" onSubmit={submitPaymentReference}>
-              <label htmlFor="solana-transaction-signature">Payment receipt number / transaction signature</label>
-              <div className="solana-receipt-row">
-                <input
-                  id="solana-transaction-signature"
-                  type="text"
-                  autoComplete="off"
-                  spellCheck="false"
-                  placeholder="Paste your transaction signature"
-                  value={transactionSignature}
-                  onChange={(event) => { setTransactionSignature(event.target.value); setTransactionSignatureError('') }}
-                  aria-invalid={Boolean(transactionSignatureError)}
-                  aria-describedby="solana-signature-help"
-                  required
-                />
-              </div>
-              <small id="solana-signature-help" className="solana-signature-help">Use the transaction signature from your Solana wallet. The signature format is checked here; payment is confirmed only after our team verifies it.</small>
-              {transactionSignatureError && <span className="receipt-validation-error" role="alert">{transactionSignatureError} Check the signature and try again, or <a href={`https://wa.me/${WHATSAPP_NUMBER}?text=${paymentHelpMessage}`} target="_blank" rel="noreferrer">contact us on WhatsApp</a>.</span>}
-              <footer className="solana-receipt-footer">
-                <span>Booking total <strong>{money(total)}</strong></span>
-                <button type="submit" className="solana-receipt-button" disabled={confirmingPayment}>
-                  {confirmingPayment ? <><span className="button-spinner" aria-hidden="true" /> Submitting reference…</> : 'I have paid'}
-                </button>
-              </footer>
-            </form>
+            <footer className="solana-receipt-footer">
+              <span>Booking total <strong>{money(total)}</strong></span>
+              <button type="button" className="solana-receipt-button" onClick={openReceiptEntry}>I have paid</button>
+            </footer>
           </section>
         </div>
-        {paymentReferenceSubmitted && <BookingConfirmationDialog onClose={() => setPaymentReferenceSubmitted(false)} routeSummary={helpRouteSummary} amount={money(total)} />}
+        {receiptEntryOpen && !transactionSignatureRejected && !paymentReferenceSubmitted && <PaymentReceiptDialog
+          value={transactionSignature}
+          error={transactionSignatureError}
+          confirming={confirmingPayment}
+          onChange={(value) => { setTransactionSignature(value); setTransactionSignatureError('') }}
+          onClose={() => setReceiptEntryOpen(false)}
+          onSubmit={submitPaymentReference}
+        />}
+        {receiptEntryOpen && transactionSignatureRejected && <PaymentSignatureRejectedDialog
+          onReview={() => setTransactionSignatureRejected(false)}
+          helpUrl={`https://wa.me/${WHATSAPP_NUMBER}?text=${signatureHelpMessage}`}
+        />}
+        {paymentReferenceSubmitted && <BookingConfirmationDialog onClose={() => { setPaymentReferenceSubmitted(false); safeSessionWrite(PAYMENT_SUBMITTED_KEY, false) }} routeSummary={helpRouteSummary} amount={money(total)} transactionSignature={transactionSignature} />}
       </main>
     )
   }
@@ -1651,7 +1663,51 @@ function PassengerDetails({ basket, onBack }) {
   )
 }
 
-function BookingConfirmationDialog({ onClose, routeSummary, amount }) {
+function PaymentReceiptDialog({ value, error, confirming, onChange, onClose, onSubmit }) {
+  useEffect(() => {
+    const onKeyDown = (event) => { if (event.key === 'Escape' && !confirming) onClose() }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [onClose, confirming])
+
+  return <div className="payment-receipt-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !confirming) onClose() }}>
+    <section className="payment-receipt-dialog" role="dialog" aria-modal="true" aria-labelledby="payment-receipt-title">
+      <button className="payment-receipt-close" type="button" onClick={onClose} disabled={confirming} aria-label="Close receipt entry"><X size={20} /></button>
+      <span className="payment-receipt-eyebrow">PAYMENT RECEIPT · SOLANA</span>
+      <h2 id="payment-receipt-title">Enter your transaction signature</h2>
+      <p>Copy the signature for this payment from your Solana wallet’s transaction history, then paste it below.</p>
+      <div className="payment-receipt-tip"><strong>Where to find it</strong><span>Open your wallet → History → select this payment → Copy transaction signature.</span></div>
+      <form className="payment-receipt-entry-form" onSubmit={onSubmit}>
+        <label htmlFor="solana-transaction-signature">Solana transaction signature</label>
+        <input id="solana-transaction-signature" type="text" autoComplete="off" autoCapitalize="none" spellCheck="false" placeholder="Paste the signature from your wallet" value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={Boolean(error)} aria-describedby="solana-signature-help" />
+        <small id="solana-signature-help">It should be 87–88 Base58 characters. We check the format here; our team still needs to verify the payment on Solana.</small>
+        {error && <span className="receipt-validation-error" role="alert">{error}</span>}
+        <button type="submit" className="solana-receipt-button" disabled={confirming}>{confirming ? <><span className="button-spinner" aria-hidden="true" /> Checking signature…</> : <>Continue <ChevronRight size={18} /></>}</button>
+      </form>
+    </section>
+  </div>
+}
+
+function PaymentSignatureRejectedDialog({ onReview, helpUrl }) {
+  useEffect(() => {
+    const onKeyDown = (event) => { if (event.key === 'Escape') onReview() }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [onReview])
+
+  return <div className="payment-receipt-backdrop payment-signature-rejected-backdrop">
+    <section className="payment-signature-rejected" role="alertdialog" aria-modal="true" aria-labelledby="payment-signature-rejected-title" aria-describedby="payment-signature-rejected-copy">
+      <div className="sale-rejection-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" /><path d="m22 22 20 20m0-20L22 42" /></svg></div>
+      <span>RECEIPT SIGNATURE NOT ACCEPTED</span>
+      <h2 id="payment-signature-rejected-title">Check the signature format</h2>
+      <p id="payment-signature-rejected-copy">A Solana transaction signature must contain 87–88 Base58 characters. This format check does not mean your payment failed. Copy the signature from your wallet and try again.</p>
+      <button className="solana-receipt-button" type="button" onClick={onReview}>Review signature</button>
+      <a className="payment-signature-help-link" href={helpUrl} target="_blank" rel="noreferrer"><MessageCircle size={17} /> Need help? Contact us on WhatsApp</a>
+    </section>
+  </div>
+}
+
+function BookingConfirmationDialog({ onClose, routeSummary, amount, transactionSignature }) {
   useEffect(() => {
     const onKeyDown = (event) => { if (event.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKeyDown)
@@ -1663,10 +1719,10 @@ function BookingConfirmationDialog({ onClose, routeSummary, amount }) {
       <div className="success-confetti" aria-hidden="true">{Array.from({ length: 18 }, (_, index) => <i key={index} />)}</div>
       <button className="booking-success-close" type="button" onClick={onClose} aria-label="Close confirmation"><X size={20} /></button>
       <div className="success-checkmark"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" /><path d="m18 33 9 9 20-21" /></svg></div>
-      <span className="success-eyebrow">PAYMENT REFERENCE RECEIVED</span>
-      <h2 id="booking-success-title">Thank you!</h2>
-      <p className="success-intro">Congratulations, we’ve received your transaction signature. Our team will verify the payment and confirm your booking. After confirmation, your ticket will be sent to your WhatsApp.</p>
-      <a className="success-whatsapp-help" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`URGENT: Please help me with my bus ticket payment.\n${routeSummary}\nAmount: ${amount}`)}`} target="_blank" rel="noreferrer"><MessageCircle size={18} /> Need help? Chat with us on WhatsApp</a>
+      <span className="success-eyebrow">SIGNATURE FORMAT ACCEPTED</span>
+      <h2 id="booking-success-title">Congratulations!</h2>
+      <p className="success-intro">Your transaction signature has the expected format. Our team still needs to verify the payment on Solana before confirming your booking. After verification, your ticket will be sent to your WhatsApp.</p>
+      <a className="success-whatsapp-help" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`*INTERCAPE TICKET PAYMENT RECEIPT*\n━━━━━━━━━━━━━━━━━━\n*Route:*\n${routeSummary}\n*Amount:* ${amount}\n*Solana transaction signature:* ${transactionSignature}\n\n_Please verify this payment and confirm my booking._\n━━━━━━━━━━━━━━━━━━`)}`} target="_blank" rel="noreferrer"><MessageCircle size={18} /> Send receipt to sales on WhatsApp</a>
       <button className="success-done-button" type="button" onClick={onClose}>Done</button>
     </section>
   </div>
