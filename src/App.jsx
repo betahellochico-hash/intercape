@@ -482,16 +482,13 @@ function SaleItemCard({ item, expanded = false, onBuy, actionLabel = 'View detai
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [showPreview])
   const imageLabel = `${item.name}, photo ${imageIndex + 1} of ${images.length}`
-  const inquiryDetails = item.name === 'Venter Bushbaby' ? ' (2.3m x 1.4m x 1m)' : ''
-  const inquiryMessage = encodeURIComponent(`Hello, I’m enquiring about the ${item.name}${inquiryDetails}, listed for ${item.price}. Please share more information and let me know how to arrange a viewing.`)
-  const inquiryUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${inquiryMessage}`
 
   return (
     <article className={expanded ? 'fleet-sale-card' : 'home-sale-card'}>
       <div className={expanded ? 'fleet-sale-image' : 'home-sale-image'}>
         {images.length > 0 ? (
           <>
-            {!imageFailed && <img key={images[imageIndex]} src={images[imageIndex]} alt={imageLabel} loading="lazy" onLoad={() => setImageLoading(false)} onError={() => { setImageLoading(false); setImageFailed(true) }} />}
+            {!imageFailed && <button type="button" className="sale-image-open" onClick={() => setShowPreview(true)} aria-label={`Open ${imageLabel} in image preview`}><img key={images[imageIndex]} src={images[imageIndex]} alt={imageLabel} loading="lazy" onLoad={() => setImageLoading(false)} onError={() => { setImageLoading(false); setImageFailed(true) }} /></button>}
             {imageLoading && !imageFailed && <span className="sale-image-loading" role="status" aria-label="Loading image"><span /></span>}
             {imageFailed && <span className="sale-image-failed" role="status">Image unavailable</span>}
           </>
@@ -510,7 +507,6 @@ function SaleItemCard({ item, expanded = false, onBuy, actionLabel = 'View detai
               <ChevronRight size={22} />
             </button>
             <span className="sale-gallery-count">{imageIndex + 1} / {images.length}</span>
-            <button type="button" className="sale-image-preview-button" onClick={() => setShowPreview(true)}>Preview image</button>
           </>
         )}
       </div>
@@ -518,7 +514,6 @@ function SaleItemCard({ item, expanded = false, onBuy, actionLabel = 'View detai
         {expanded ? <h2>{item.name}</h2> : <h3>{item.name}</h3>}
         <strong>{item.price}</strong>
         <p>{item.availability}</p>
-        {item.whatsappInquiry && <a className="sale-inquiry-button" href={inquiryUrl} target="_blank" rel="noreferrer">Ask on WhatsApp <MessageCircle size={16} /></a>}
         <button className="sale-buy-button" type="button" onClick={() => onBuy?.(item)}>{actionLabel} <ChevronRight size={17} /></button>
       </div>
       {showPreview && <div className="sale-image-preview-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowPreview(false) }}>
@@ -543,6 +538,7 @@ function SaleCheckout({ item, onClose }) {
   const [buyer, setBuyer] = useState(null)
   const [signature, setSignature] = useState('')
   const [signatureError, setSignatureError] = useState('')
+  const [signatureRejected, setSignatureRejected] = useState(false)
   const [orderReference, setOrderReference] = useState('')
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -579,10 +575,41 @@ function SaleCheckout({ item, onClose }) {
     setStep('payment')
   }
 
+  const sendWhatsAppInquiry = (form) => {
+    if (!form.reportValidity()) return
+    const values = Object.fromEntries(new FormData(form).entries())
+    setBuyer(values)
+    const productDetails = item.name === 'Venter Bushbaby' ? ' (2.3m x 1.4m x 1m)' : ''
+    const fulfilmentDetails = fulfilment === 'delivery'
+      ? `Delivery requested\n- Address: ${values.address}\n- Location: ${values.city}, ${values.province}`
+      : `Viewing requested\n- Preferred date: ${values.viewingDate}\n- Location: ${values.city}, ${values.province}`
+    const message = [
+      '*INTERCAPE FLEET ENQUIRY*',
+      '━━━━━━━━━━━━━━━━━━',
+      `*Product:* ${item.name}${productDetails}`,
+      `*Listed price:* ${item.price}`,
+      `*Availability:* ${item.availability}`,
+      '',
+      '*CUSTOMER DETAILS*',
+      `- Name: ${values.name}`,
+      `- WhatsApp: ${values.phone}`,
+      `- Alternate contact: ${values.urgentPhone}`,
+      `- Email: ${values.email}`,
+      '',
+      '*REQUEST*',
+      ...fulfilmentDetails.split('\n'),
+      '',
+      '_Please share more information and confirm the next steps._',
+      '━━━━━━━━━━━━━━━━━━',
+    ].join('\n')
+    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer')
+  }
+
   const submitReference = (event) => {
     event.preventDefault()
     if (!isSolanaSignature(signature)) {
       setSignatureError('Enter a valid Solana transaction signature (87–88 Base58 characters).')
+      setSignatureRejected(true)
       return
     }
     setSignatureError('')
@@ -594,10 +621,49 @@ function SaleCheckout({ item, onClose }) {
     }, 1100)
   }
 
+  const paymentWhatsAppMessage = encodeURIComponent([
+    '*INTERCAPE PAYMENT VERIFICATION*',
+    '━━━━━━━━━━━━━━━━━━',
+    `*Product:* ${item.name}`,
+    `*Amount paid:* ${money(amountDue)}`,
+    `*Payment method:* Solana (SOL)`,
+    `*Transaction signature:* ${signature}`,
+    `*Reference:* ${orderReference}`,
+    '',
+    '*CUSTOMER*',
+    `- Name: ${buyer?.name || ''}`,
+    `- WhatsApp: ${buyer?.phone || ''}`,
+    `- Alternate contact: ${buyer?.urgentPhone || ''}`,
+    `- Email: ${buyer?.email || ''}`,
+    `- Fulfilment: ${fulfilment === 'delivery' ? 'Delivery' : 'Viewing'}`,
+    `- Location: ${buyer?.city || ''}, ${buyer?.province || ''}`,
+    ...(fulfilment === 'delivery' ? [`- Delivery address: ${buyer?.address || ''}`] : [`- Preferred viewing date: ${buyer?.viewingDate || ''}`]),
+    '',
+    '_Please verify this transaction on Solana and advise me on the next steps._',
+    '━━━━━━━━━━━━━━━━━━',
+  ].join('\n'))
+  const signatureHelpMessage = encodeURIComponent([
+    '*INTERCAPE PAYMENT HELP*',
+    '━━━━━━━━━━━━━━━━━━',
+    `*Product:* ${item.name}`,
+    `*Amount:* ${money(amountDue)}`,
+    `*Transaction signature entered:* ${signature || 'Unable to provide'}`,
+    `*Customer:* ${buyer?.name || ''}`,
+    `*WhatsApp:* ${buyer?.phone || ''}`,
+    `*Location:* ${buyer?.city || ''}, ${buyer?.province || ''}`,
+    '',
+    '_I need help checking my Solana transaction reference._',
+    '━━━━━━━━━━━━━━━━━━',
+  ].join('\n'))
+
   return <div className="sale-checkout-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onClose() }}>
     <section className="sale-checkout-dialog" role="dialog" aria-modal="true" aria-labelledby="sale-checkout-title">
       <button className="sale-checkout-close" type="button" onClick={onClose} aria-label="Close purchase flow"><X size={20} /></button>
-      <div className="sale-checkout-heading"><span>INTERCAPE FLEET · {step === 'details' ? 'PURCHASE DETAILS' : step === 'payment' ? 'SECURE PAYMENT' : 'REQUEST RECEIVED'}</span><h2 id="sale-checkout-title">{step === 'complete' ? 'Thank you!' : item.name}</h2><p>{step === 'details' ? 'Tell us how to reach you and where the vehicle or item should go.' : step === 'payment' ? 'Review the amount and send SOL on the Solana network.' : 'Your sale request has been recorded in this demo.'}</p></div>
+      <div className="sale-checkout-heading"><span>INTERCAPE FLEET · {step === 'details' ? 'PURCHASE DETAILS' : step === 'payment' ? 'SECURE PAYMENT' : 'PAYMENT REFERENCE'}</span><h2 id="sale-checkout-title">{step === 'complete' ? 'Thank you!' : item.name}</h2><p>{step === 'details' ? 'Add your contact and fulfilment details. Continue to payment or send an enquiry to our team.' : step === 'payment' ? 'Review the amount and send SOL on the Solana network.' : 'Your signature format has been checked. The Solana transaction still needs team verification.'}</p></div>
+      <div className="sale-progress" role="progressbar" aria-label="Purchase progress" aria-valuemin="1" aria-valuemax="3" aria-valuenow={step === 'details' ? 1 : step === 'payment' ? 2 : 3}>
+        <div className="sale-progress-track"><span style={{ width: step === 'details' ? '34%' : step === 'payment' ? '68%' : '100%' }} /></div>
+        <div className="sale-progress-labels"><span className={step === 'details' ? 'active' : 'done'}>Your details</span><span className={step === 'payment' ? 'active' : step === 'complete' ? 'done' : ''}>Payment</span><span className={step === 'complete' ? 'done' : ''}>Verification</span></div>
+      </div>
 
       {step === 'details' && <form className="sale-checkout-form" onSubmit={continueToPayment}>
         <div className="sale-product-summary"><img src={item.images?.[0]} alt="" /><div><strong>{item.price}</strong><span>{item.availability}</span></div></div>
@@ -623,6 +689,7 @@ function SaleCheckout({ item, onClose }) {
         </fieldset>}
         <label className="sale-compliance-check"><input type="checkbox" name="compliance" required /><span>I understand identity and proof-of-address checks, and any required ownership or sale documents, may be requested before the sale or delivery is completed.</span></label>
         <button className="sale-checkout-primary" type="submit" disabled={!isKnownDate}>Continue to payment · {money(amountDue)} <ChevronRight size={18} /></button>
+        <button className="sale-checkout-whatsapp" type="button" onClick={(event) => sendWhatsAppInquiry(event.currentTarget.form)}><MessageCircle size={17} /> Send an enquiry on WhatsApp</button>
       </form>}
 
       {step === 'payment' && <div className="sale-payment-step">
@@ -643,11 +710,23 @@ function SaleCheckout({ item, onClose }) {
 
       {step === 'complete' && <div className="sale-checkout-complete">
         <div className="success-checkmark"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" /><path d="m18 33 9 9 20-21" /></svg></div>
-        <span className="success-eyebrow">SALE REQUEST PREVIEW</span>
-        <h3>Thanks, we’ve received your payment reference</h3>
-        <p>Our team will verify the Solana transaction and contact you about {item.name} and {fulfilment === 'delivery' ? 'delivery' : 'your viewing'} at <strong>{buyer?.phone}</strong>. We’ll confirm your purchase after payment verification.</p>
-        <p className="sale-demo-warning">Your purchase is not confirmed until our team verifies the payment.</p>
+        <span className="success-eyebrow">REFERENCE {orderReference}</span>
+        <h3>Payment details ready to verify</h3>
+        <p>We checked the signature format only; we have not verified the transaction on Solana. Send the receipt summary to our sales team so they can verify payment and contact you at <strong>{buyer?.phone}</strong>.</p>
+        <div className="sale-receipt-card"><span><b>Product</b><i>{item.name}</i></span><span><b>Amount</b><i>{money(amountDue)}</i></span><span><b>Transaction</b><i>{signature}</i></span></div>
+        <a className="sale-checkout-whatsapp" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${paymentWhatsAppMessage}`} target="_blank" rel="noreferrer"><MessageCircle size={17} /> Send receipt to sales on WhatsApp</a>
+        <p className="sale-demo-warning">Your purchase and ticket are not confirmed until our team verifies the payment.</p>
         <button className="sale-checkout-primary" type="button" onClick={onClose}>Done</button>
+      </div>}
+      {signatureRejected && <div className="sale-signature-rejected-backdrop" role="presentation">
+        <section className="sale-signature-rejected" role="alertdialog" aria-modal="true" aria-labelledby="sale-signature-rejected-title" aria-describedby="sale-signature-rejected-copy">
+          <div className="sale-rejection-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" /><path d="m22 22 20 20m0-20L22 42" /></svg></div>
+          <span>PAYMENT REFERENCE NOT ACCEPTED</span>
+          <h3 id="sale-signature-rejected-title">Check your transaction signature</h3>
+          <p id="sale-signature-rejected-copy">A Solana signature must contain 87–88 Base58 characters. Copy the transaction signature from your wallet and try again. This check does not verify whether payment was sent.</p>
+          <button type="button" className="sale-checkout-primary" onClick={() => setSignatureRejected(false)}>Review signature</button>
+          <a className="sale-checkout-whatsapp" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${signatureHelpMessage}`} target="_blank" rel="noreferrer"><MessageCircle size={17} /> Get help on WhatsApp</a>
+        </section>
       </div>}
     </section>
   </div>
