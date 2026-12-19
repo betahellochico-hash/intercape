@@ -913,10 +913,11 @@ function Home({ onSearch, onSaleItem, cities }) {
     <main className="home-page">
       <section className="search-hero">
         <div className="search-hero-curve" />
-        <h1>Search Intercape Bus Routes</h1>
+        <h1>Intercape Bus Tickets</h1>
+        <p className="route-directory-link">Buy your bus tickets online for Intercape intercity bus services throughout Southern Africa.</p>
         <SearchPanel onSearch={onSearch} cities={cities} />
         <p className="pricing-note">Intercape has a dynamic pricing model, so fares may change with demand and availability. Please refer to our <button type="button" onClick={() => setShowTerms(true)}>T&amp;Cs</button> for further information.</p>
-        <p className="route-directory-link"><a href="/routes/">Browse all bus routes and destinations</a></p>
+        <p className="route-directory-link"><a href="/routes/">Browse Intercape bus ticket destinations</a></p>
       </section>
       <SaleItemsPreview onViewItem={onSaleItem} />
       {showTerms && <TermsDialog onClose={() => setShowTerms(false)} />}
