@@ -323,8 +323,9 @@ function typedPlace(value) {
 
 function SearchPanel({ onSearch, cities }) {
   const [journeyDraft] = useState(readJourneyDraft)
-  const [from, setFrom] = useState(journeyDraft.from || '')
-  const [to, setTo] = useState(journeyDraft.to || '')
+  const [routeQuery] = useState(() => new URLSearchParams(window.location.search))
+  const [from, setFrom] = useState(routeQuery.get('from') || journeyDraft.from || '')
+  const [to, setTo] = useState(routeQuery.get('to') || journeyDraft.to || '')
   const [destinations, setDestinations] = useState([])
   const [date, setDate] = useState(/^\d{4}-\d{2}-\d{2}$/.test(journeyDraft.date || '') ? journeyDraft.date : today)
   const [routeError, setRouteError] = useState('')
@@ -915,6 +916,7 @@ function Home({ onSearch, onSaleItem, cities }) {
         <h1>Search Intercape Bus Routes</h1>
         <SearchPanel onSearch={onSearch} cities={cities} />
         <p className="pricing-note">Intercape has a dynamic pricing model, so fares may change with demand and availability. Please refer to our <button type="button" onClick={() => setShowTerms(true)}>T&amp;Cs</button> for further information.</p>
+        <p className="route-directory-link"><a href="/routes/">Browse all bus routes and destinations</a></p>
       </section>
       <SaleItemsPreview onViewItem={onSaleItem} />
       {showTerms && <TermsDialog onClose={() => setShowTerms(false)} />}

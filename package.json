@@ -4,9 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "predev": "node scripts/sync-intercape-data.mjs",
+    "predev": "node scripts/sync-intercape-data.mjs && node scripts/generate-seo-pages.mjs",
     "dev": "vite",
-    "prebuild": "node scripts/sync-intercape-data.mjs",
+    "prebuild": "node scripts/sync-intercape-data.mjs && node scripts/generate-seo-pages.mjs",
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",

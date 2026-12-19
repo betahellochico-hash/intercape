@@ -1,7 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [
-    { "source": "/sitemap.xml", "destination": "/api/sitemap" },
-    { "source": "/robots.txt", "destination": "/api/robots" }
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "intercapebusticket.co.za" }],
+      "destination": "https://www.intercapebusticket.co.za/:path*",
+      "permanent": true
+    },
+    { "source": "/for-sale", "destination": "/for-sale/", "permanent": true },
+    { "source": "/routes", "destination": "/routes/", "permanent": true }
   ]
 }
