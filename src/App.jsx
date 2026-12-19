@@ -79,7 +79,7 @@ function startWhatsAppHandoff(event, payload) {
     },
   }))
 }
-const USDT_QUOTE_CACHE_MS = 5 * 60 * 1000
+const USDT_QUOTE_CACHE_MS = 20 * 60 * 1000
 let usdtQuoteCache = null
 let usdtQuoteRequest = null
 
