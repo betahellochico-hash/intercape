@@ -2160,8 +2160,8 @@
       "id": "umzimkhulu",
       "name": "Umzimkhulu",
       "aliases": [],
-      "stationId": null,
-      "hasTrips": false
+      "stationId": "umzimkhulu-stop",
+      "hasTrips": true
     },
     {
       "id": "upington",

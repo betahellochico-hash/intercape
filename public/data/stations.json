@@ -275,6 +275,11 @@
       "id": "worcester-stop",
       "cityId": "worcester",
       "address": "Entrance 1, Mountain Mill Mall Parking Area (Checkers)"
+    },
+    {
+      "id": "umzimkhulu-stop",
+      "cityId": "umzimkhulu",
+      "address": "Total Garage (R56)"
     }
   ]
 }

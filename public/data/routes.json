@@ -18578,6 +18578,19 @@
           }
         }
       }
+    },
+    {
+      "id": "johannesburg-to-umzimkhulu",
+      "name": "Johannesburg to Umzimkhulu",
+      "lineName": "Johannesburg to Umzimkhulu",
+      "serviceTier": "standard",
+      "lineOrigin": "Johannesburg",
+      "lineDestination": "Umzimkhulu",
+      "via": [],
+      "operatorId": "mainliner",
+      "operatorSource": "inferred",
+      "fareProfilesByPair": {},
+      "durationProfilesByPair": {}
     }
   ]
 }
