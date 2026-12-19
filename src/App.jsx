@@ -44,6 +44,8 @@ const BOOKING_SCREEN_KEY = 'blubus.booking.screen'
 const PAYMENT_STEP_KEY = 'blubus.booking.payment-step'
 const PAYMENT_REFERENCE_KEY = 'blubus.booking.payment-reference'
 const PAYMENT_SUBMITTED_KEY = 'blubus.booking.payment-submitted'
+const PAYMENT_ORDER_REFERENCE_KEY = 'blubus.booking.payment-order-reference'
+const USDT_SOLANA_MINT = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'
 const COINGECKO_DEMO_API_KEY = 'CG-dVX4224DH3JcNihzps5n3fEr'
 const COINGECKO_USDT_ZAR_URL = `https://api.coingecko.com/api/v3/simple/price?ids=tether&vs_currencies=zar&include_last_updated_at=true&x_cg_demo_api_key=${COINGECKO_DEMO_API_KEY}`
 const USDT_QUOTE_STORAGE_KEY = 'blubus.payment.usdt-zar-quote'
@@ -63,6 +65,7 @@ const safeSessionRemove = (key) => {
   try { if (typeof window !== 'undefined') window.sessionStorage.removeItem(key) } catch { /* Ignore unavailable session storage. */ }
 }
 const isSolanaSignature = (value) => /^[1-9A-HJ-NP-Za-km-z]{87,88}$/.test(value.trim())
+const formatPaymentRand = (value) => `R ${new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)}`
 function startWhatsAppHandoff(event, payload) {
   event?.preventDefault?.()
   const reference = `WEB-${Date.now().toString(36).toUpperCase()}`
@@ -110,8 +113,27 @@ function requestUsdtZarQuote() {
   return usdtQuoteRequest
 }
 
-const usdtAmountWithBuffer = (zarAmount, rateZarPerUsdt) =>
-  (Math.ceil((zarAmount / rateZarPerUsdt * 1.02) * 100) / 100).toFixed(2)
+const usdtAmountForZar = (zarAmount, rateZarPerUsdt) =>
+  (Math.round((zarAmount / rateZarPerUsdt) * 100) / 100).toFixed(2)
+
+function createPaymentOrderReference() {
+  const alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
+  const bytes = new Uint8Array(32)
+  if (window.crypto?.getRandomValues) window.crypto.getRandomValues(bytes)
+  else bytes.forEach((_, index) => { bytes[index] = Math.floor(Math.random() * 256) })
+  let number = BigInt(`0x${Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')}`)
+  let encoded = ''
+  while (number > 0n) {
+    const remainder = Number(number % 58n)
+    encoded = alphabet[remainder] + encoded
+    number /= 58n
+  }
+  for (const byte of bytes) {
+    if (byte !== 0) break
+    encoded = `1${encoded}`
+  }
+  return encoded || '1'
+}
 
 function useUsdtZarQuote() {
   const [quote, setQuote] = useState({ status: 'loading', rateZarPerUsdt: null })
@@ -130,7 +152,7 @@ function useUsdtZarQuote() {
 
 function UsdtAmountQuote({ zarAmount, quote }) {
   if (quote.status === 'ready') {
-    return <p className="usdt-conversion" aria-live="polite">≈ {usdtAmountWithBuffer(zarAmount, quote.rateZarPerUsdt)} USDT</p>
+    return <p className="usdt-conversion" aria-live="polite">≈ {usdtAmountForZar(zarAmount, quote.rateZarPerUsdt)} USDT</p>
   }
 
   if (quote.status === 'loading') {
@@ -140,14 +162,15 @@ function UsdtAmountQuote({ zarAmount, quote }) {
   return null
 }
 
-function WalletQr({ size = 220 }) {
+function WalletQr({ size = 220, value = USDT_SOLANA_RECEIVING_ADDRESS, alt = 'USDT on Solana payment QR code' }) {
   const [source, setSource] = useState('')
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let active = true
     setFailed(false)
-    QRCode.toDataURL(USDT_SOLANA_RECEIVING_ADDRESS, {
+    if (!value) { setSource(''); return undefined }
+    QRCode.toDataURL(value, {
       width: size,
       margin: 2,
       errorCorrectionLevel: 'M',
@@ -158,10 +181,12 @@ function WalletQr({ size = 220 }) {
       if (active) { setSource(''); setFailed(true) }
     })
     return () => { active = false }
-  }, [size, attempt])
+  }, [size, attempt, value])
 
-  return source
-    ? <img src={source} alt="QR code for the USDT on Solana receiving wallet address" width={size} height={size} />
+  return !value
+    ? <span className="wallet-qr-placeholder" style={{ width: size, height: size }} role="status">Preparing payment request…</span>
+    : source
+    ? <img src={source} alt={alt} width={size} height={size} />
     : failed
       ? <span className="wallet-qr-placeholder wallet-qr-error" style={{ width: size, height: size }} role="alert">QR could not be prepared.<button type="button" onClick={() => setAttempt((current) => current + 1)}>Try again</button><small>You can still copy the wallet address.</small></span>
       : <span className="wallet-qr-placeholder" style={{ width: size, height: size }} role="status">Preparing payment QR…</span>
@@ -736,7 +761,7 @@ function SaleCheckout({ item, onClose }) {
     '━━━━━━━━━━━━━━━━━━',
     `*Product:* ${item.name}`,
     `*Amount paid:* ${money(amountDue)} ZAR`,
-    `*Approximate USDT:* ${usdtQuote.status === 'ready' ? `~${usdtAmountWithBuffer(amountDue, usdtQuote.rateZarPerUsdt)} USDT (includes 2% buffer)` : 'Rate unavailable; please confirm amount with sales'}`,
+    `*Approximate USDT:* ${usdtQuote.status === 'ready' ? `~${usdtAmountForZar(amountDue, usdtQuote.rateZarPerUsdt)} USDT` : 'Rate unavailable; please confirm amount with sales'}`,
     `*Payment method:* USDT on Solana`,
     `*Transaction signature:* ${signature}`,
     '',
@@ -814,13 +839,13 @@ function SaleCheckout({ item, onClose }) {
 
       {step === 'payment' && <div className="sale-payment-step">
         <button type="button" className="sale-checkout-back" onClick={() => setStep('details')}><ChevronLeft size={17} /> Edit purchase details</button>
-        <div className="sale-wallet"><WalletQr size={200} /><div><small>USDT ON SOLANA RECEIVING WALLET</small><code>{USDT_SOLANA_RECEIVING_ADDRESS}</code><button type="button" onClick={copyWallet}><Copy size={15} /> {copied ? 'Copied' : 'Copy address'}</button></div></div>
+        <div className="sale-wallet"><WalletQr size={200} /><div><small>USDT ON SOLANA RECEIVING WALLET</small><code>{USDT_SOLANA_RECEIVING_ADDRESS}</code><button type="button" onClick={copyWallet}><Copy size={15} /> {copied ? 'Copied ✓' : 'Copy address'}</button></div></div>
         <div className="sale-payment-summary"><span>{item.name}</span><strong>{money(amountDue)} <small>ZAR</small></strong><small>{deposit ? '50% viewing deposit · balance due after viewing' : 'Full payment'}</small></div>
         <UsdtAmountQuote zarAmount={amountDue} quote={usdtQuote} />
         {fulfilment === 'delivery' && <p className="sale-delivery-confirmation">Delivery requested to {buyer?.city}, {buyer?.province}. Final delivery timing and cost will be confirmed with you.</p>}
         <div className="sale-crypto-facts"><span>Cryptocurrency <strong>USDT</strong></span><span>Network <strong>Solana</strong></span></div>
         <p className="sale-crypto-warning">Send USDT only over the Solana network to this address. The USDT estimate is approximate; check the amount carefully before sending.</p>
-        <a className="sale-checkout-whatsapp sale-usdt-help" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${usdtAmountHelpMessage}`} onClick={(event) => startWhatsAppHandoff(event, { title: 'USDT amount confirmation', details: [['Product', item.name], ['Listed price', `${money(amountDue)} ZAR`], ['Estimated USDT', usdtQuote.status === 'ready' ? `~${usdtAmountWithBuffer(amountDue, usdtQuote.rateZarPerUsdt)} USDT` : 'Ask sales to confirm'], ['Network', 'Solana']], message: usdtAmountHelpMessage })}><MessageCircle size={17} /> Confirm USDT amount with sales</a>
+        <a className="sale-checkout-whatsapp sale-usdt-help" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${usdtAmountHelpMessage}`} onClick={(event) => startWhatsAppHandoff(event, { title: 'USDT amount confirmation', details: [['Product', item.name], ['Listed price', `${money(amountDue)} ZAR`], ['Estimated USDT', usdtQuote.status === 'ready' ? `~${usdtAmountForZar(amountDue, usdtQuote.rateZarPerUsdt)} USDT` : 'Ask sales to confirm'], ['Network', 'Solana']], message: usdtAmountHelpMessage })}><MessageCircle size={17} /> Confirm USDT amount with sales</a>
         <div className="sale-payment-next-step"><span>After sending the payment</span><p>Return here and enter the transaction signature from your wallet. We’ll show the receipt step separately.</p></div>
         <button className="sale-checkout-primary" type="button" onClick={continueToReceipt}>I’ve sent payment <ChevronRight size={18} /></button>
       </div>}
@@ -1492,10 +1517,20 @@ function BasketSummary({ basket, onRemoveTrip, onChangePassengers, onAddTrip, on
 }
 
 function PassengerDetails({ basket, onBack }) {
+  const orderReferenceStorageKey = `${PAYMENT_ORDER_REFERENCE_KEY}.${(basket || []).map((item) => item.id).join('.')}`
   const usdtQuote = useUsdtZarQuote()
+  const [paymentOrderReference] = useState(() => {
+    const savedReference = safeSessionRead(orderReferenceStorageKey, '')
+    if (savedReference) return savedReference
+    const newReference = createPaymentOrderReference()
+    safeSessionWrite(orderReferenceStorageKey, newReference)
+    return newReference
+  })
   const [submitted, setSubmitted] = useState(false)
   const [paymentStep, setPaymentStep] = useState(() => safeSessionRead(PAYMENT_STEP_KEY, false))
   const [paymentLoading, setPaymentLoading] = useState(false)
+  const [paymentAmountConfirmed, setPaymentAmountConfirmed] = useState(false)
+  const [quoteClock, setQuoteClock] = useState(Date.now())
   const [addressCopied, setAddressCopied] = useState(false)
   const [addressCopyStatus, setAddressCopyStatus] = useState('')
   const [transactionSignature, setTransactionSignature] = useState(() => safeSessionRead(PAYMENT_REFERENCE_KEY, ''))
@@ -1527,6 +1562,11 @@ function PassengerDetails({ basket, onBack }) {
     safeSessionWrite(PAYMENT_STEP_KEY, paymentStep)
   }, [paymentStep])
   useEffect(() => {
+    if (!paymentStep || usdtQuote.status !== 'ready') return undefined
+    const interval = window.setInterval(() => setQuoteClock(Date.now()), 30000)
+    return () => window.clearInterval(interval)
+  }, [paymentStep, usdtQuote.status])
+  useEffect(() => {
     safeSessionWrite(PAYMENT_REFERENCE_KEY, transactionSignature)
   }, [transactionSignature])
   useEffect(() => {
@@ -1543,8 +1583,15 @@ function PassengerDetails({ basket, onBack }) {
   const tripPassengerCount = (item) => Math.max(1, Number(item.passengers) || 1)
   const passengerCount = basket.reduce((sum, item) => sum + tripPassengerCount(item), 0)
   const total = basket.reduce((sum, item) => sum + item.fareClass.price * tripPassengerCount(item), 0)
+  const exactUsdtAmount = usdtQuote.status === 'ready' ? usdtAmountForZar(total, usdtQuote.rateZarPerUsdt) : null
+  const quoteRemainingMs = usdtQuote.status === 'ready' ? Math.max(0, USDT_QUOTE_CACHE_MS - (quoteClock - usdtQuote.fetchedAt)) : 0
+  const quoteExpired = usdtQuote.status === 'ready' && quoteRemainingMs === 0
+  const paymentRequestUrl = exactUsdtAmount && !quoteExpired
+    ? `solana:${USDT_SOLANA_RECEIVING_ADDRESS}?amount=${exactUsdtAmount}&spl-token=${USDT_SOLANA_MINT}&reference=${paymentOrderReference}`
+    : ''
+  const shortPaymentOrderReference = `${paymentOrderReference.slice(0, 5)}…${paymentOrderReference.slice(-4)}`
   const helpRouteSummary = basket.map((item, index) => `Trip ${index + 1}: ${item.trip.departureCity} to ${item.trip.arrivalCity}`).join('\n')
-  const paymentHelpMessage = encodeURIComponent(`*INTERCAPE · TICKET PAYMENT SUPPORT RECEIPT*\n━━━━━━━━━━━━━━━━━━\n*Route:*\n${helpRouteSummary}\n*Fare total:* ${money(total)} ZAR\n*Approximate USDT:* ${usdtQuote.status === 'ready' ? `~${usdtAmountWithBuffer(total, usdtQuote.rateZarPerUsdt)} USDT (includes 2% buffer)` : 'Rate unavailable; please confirm amount'}\n*Payment method:* USDT on Solana\n\n_Please confirm the exact USDT amount to send for this fare._\n━━━━━━━━━━━━━━━━━━`)
+  const paymentHelpMessage = encodeURIComponent(`*INTERCAPE · PAYMENT HELP*\nRoute: ${helpRouteSummary.replaceAll('\n', ' · ')}\nPassengers: ${passengerCount}\nReference: ${shortPaymentOrderReference}\nTotal: ${formatPaymentRand(total)} ZAR${exactUsdtAmount ? ` ≈ ${exactUsdtAmount} USDT` : ''}\nUSDT on Solana`)
   const countries = [
     ['+27', 'South Africa'], ['+267', 'Botswana'], ['+266', 'Lesotho'],
     ['+258', 'Mozambique'], ['+264', 'Namibia'], ['+268', 'Eswatini'], ['+263', 'Zimbabwe'],
@@ -1651,51 +1698,62 @@ function PassengerDetails({ basket, onBack }) {
         <div className="passenger-details-shell">
           <div className="payment-navigation-row">
             <button type="button" className="passenger-back" onClick={returnToPassengerDetails}><ChevronLeft size={21} /><span>Back to passenger details</span></button>
-            <a className="payment-whatsapp-help" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${paymentHelpMessage}`} onClick={(event) => startWhatsAppHandoff(event, { title: 'Ticket payment support', details: [['Route', helpRouteSummary.replaceAll('\n', ' · ')], ['Fare total', `${money(total)} ZAR`], ['Approximate USDT', usdtQuote.status === 'ready' ? `~${usdtAmountWithBuffer(total, usdtQuote.rateZarPerUsdt)} USDT` : 'Ask sales to confirm'], ['Payment method', 'USDT on Solana']], message: paymentHelpMessage })} aria-label="Get WhatsApp help paying for this ticket">
+            <a className="payment-whatsapp-help" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${paymentHelpMessage}`} onClick={(event) => startWhatsAppHandoff(event, { title: 'Ticket payment support', details: [['Route', helpRouteSummary.replaceAll('\n', ' · ')], ['Fare total', `${formatPaymentRand(total)} ZAR`], ['Passengers', String(passengerCount)], ['Booking reference', shortPaymentOrderReference], ['Approximate USDT', exactUsdtAmount ? `${exactUsdtAmount} USDT` : 'Not available'], ['Payment method', 'USDT on Solana']], message: paymentHelpMessage })} aria-label="Get WhatsApp help paying for this ticket">
               <MessageCircle size={19} /><span>Help with payment</span>
             </a>
           </div>
           <section className="solana-payment-card" aria-labelledby="solana-payment-title">
             <div className="solana-payment-heading">
-              <span className="solana-token-mark" aria-hidden="true">₮</span>
-              <div><p>PAYMENT METHOD</p><h1 id="solana-payment-title">USDT on Solana payment details</h1></div>
+              <img className="payment-provider-logo" src="/assets/ozow-logo.svg" alt="Ozow" />
+              <div><p>SECURE PAYMENT · USDT ON SOLANA</p><h1 id="solana-payment-title">Complete your payment</h1></div>
             </div>
+            <div className="solana-order-summary" aria-label="Booking summary">
+              <span>{helpRouteSummary.replaceAll('\n', ' · ')}</span>
+              <span>{passengerCount} passenger{passengerCount === 1 ? '' : 's'} · Ref {shortPaymentOrderReference}</span>
+            </div>
+
+            <div className="solana-payment-total" aria-live="polite" aria-label={`Amount due ${formatPaymentRand(total)} South African rand${exactUsdtAmount ? `, approximately ${exactUsdtAmount} USDT` : ''}`}>
+              <span>AMOUNT DUE</span>
+              <strong>{formatPaymentRand(total)} <small>ZAR</small></strong>
+              <div className="payment-amount-conversion">
+                <UsdtAmountQuote zarAmount={total} quote={usdtQuote} />
+                {usdtQuote.status === 'ready' && <small className={quoteExpired ? 'payment-quote-expired' : 'payment-quote-expiry'} aria-live="polite">{quoteExpired ? 'Quote expired · reload for a fresh amount' : `Quote expires in ${Math.ceil(quoteRemainingMs / 60000)} min`}</small>}
+              </div>
+            </div>
+
             <div className="solana-wallet-block">
               <figure className="solana-wallet-qr">
-                <WalletQr size={220} />
-                <figcaption>Scan or use this address for USDT on Solana</figcaption>
+                <WalletQr size={220} value={paymentRequestUrl} alt={`Solana Pay QR for ${exactUsdtAmount || 'USDT'} USDT payment`} />
+                <figcaption>Scan to fill in the USDT amount and wallet address</figcaption>
               </figure>
               <div className="solana-wallet-copy">
                 <span className="solana-eyebrow">USDT ON SOLANA RECEIVING ADDRESS</span>
-                <code>{USDT_SOLANA_RECEIVING_ADDRESS}</code>
+                <code className="solana-address-wrap" aria-label={`Wallet address ${USDT_SOLANA_RECEIVING_ADDRESS}`}><strong>{USDT_SOLANA_RECEIVING_ADDRESS.slice(0, 4)}</strong>{USDT_SOLANA_RECEIVING_ADDRESS.slice(4, -4)}<strong>{USDT_SOLANA_RECEIVING_ADDRESS.slice(-4)}</strong></code>
                 <button type="button" className="copy-wallet-button" onClick={copyWalletAddress}>
-                  <Copy size={16} /> {addressCopied ? 'Copied' : 'Copy wallet address'}
+                  <Copy size={16} /> {addressCopied ? 'Copied ✓' : 'Copy address'}
                 </button>
                 {addressCopyStatus && <span className="solana-copy-status" role="status">{addressCopyStatus}</span>}
               </div>
             </div>
 
-            <div className="solana-payment-total" aria-label={`Amount due ${money(total)} South African rand`}>
-              <span>AMOUNT DUE</span>
-              <strong>{money(total)}</strong>
-              <small>ZAR <i /> USDT · SOLANA NETWORK</small>
-            </div>
-            <UsdtAmountQuote zarAmount={total} quote={usdtQuote} />
-
             <section className="solana-instructions" aria-labelledby="solana-instructions-title">
-              <h2 id="solana-instructions-title">3 steps to pay</h2>
+              <h2 id="solana-instructions-title">Pay in 3 steps</h2>
               <ol>
-                <li>Open your wallet and choose <strong>USDT</strong> on the <strong>Solana network</strong>.</li>
-                <li>Scan or copy the address above and send the approximate USDT amount shown under the Rand total.</li>
-                <li>After sending, tap <strong>I have paid</strong>. We’ll ask for your transaction signature in a separate step.</li>
+                <li>Open a Solana wallet and choose USDT.</li>
+                <li>Scan the QR or copy the address, then send the amount shown.</li>
+                <li>Enter your transaction signature after sending.</li>
               </ol>
             </section>
 
             <footer className="solana-receipt-footer">
-              <span>Booking total <strong>{money(total)}</strong></span>
-              <button type="button" className="solana-receipt-button" onClick={openReceiptEntry}>I have paid</button>
+              <label className="payment-amount-confirmation"><input type="checkbox" checked={paymentAmountConfirmed} disabled={!exactUsdtAmount || quoteExpired} onChange={(event) => setPaymentAmountConfirmed(event.target.checked)} /> I’ve checked the amount above</label>
+              <button type="button" className="solana-receipt-button" onClick={openReceiptEntry} disabled={!paymentAmountConfirmed || !exactUsdtAmount || quoteExpired}>I have paid</button>
             </footer>
           </section>
+          <div className="solana-payment-method-footer" aria-label="USDT on Solana payment">
+            <span className="solana-token-mark" aria-hidden="true">₮</span>
+            <span>USDT <small>on Solana</small></span>
+          </div>
         </div>
         {receiptEntryOpen && !transactionSignatureRejected && !paymentReferenceSubmitted && <PaymentReceiptDialog
           value={transactionSignature}
@@ -1850,7 +1908,7 @@ function PaymentSignatureRejectedDialog({ onReview, helpUrl, onHelp }) {
 function BookingConfirmationDialog({ onClose, routeSummary, amount, usdtQuote, transactionSignature }) {
   const amountNumber = Number(String(amount).replace(/[^0-9.]/g, ''))
   const approximateUsdt = usdtQuote.status === 'ready'
-    ? `~${usdtAmountWithBuffer(amountNumber, usdtQuote.rateZarPerUsdt)} USDT (includes 2% buffer)`
+    ? `~${usdtAmountForZar(amountNumber, usdtQuote.rateZarPerUsdt)} USDT`
     : 'Rate unavailable; please confirm amount'
   const receiptMessage = encodeURIComponent(`*INTERCAPE TICKET PAYMENT RECEIPT · USDT ON SOLANA*\n━━━━━━━━━━━━━━━━━━\n*Route:*\n${routeSummary}\n*Fare total:* ${amount} ZAR\n*Approximate USDT:* ${approximateUsdt}\n*Payment method:* USDT on Solana\n*Transaction signature:* ${transactionSignature}\n\n_Please verify this payment and confirm my booking._\n━━━━━━━━━━━━━━━━━━`)
   useEffect(() => {

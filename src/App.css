@@ -5138,7 +5138,7 @@ select:focus-visible {
 
 .solana-payment-card {
   overflow: hidden;
-  margin: 12px auto 28px;
+  margin: 20px auto 28px;
   padding: 28px;
   border: 1px solid #e6e2e9;
   border-radius: 18px;
@@ -5150,6 +5150,7 @@ select:focus-visible {
   display: flex;
   align-items: center;
   gap: 15px;
+  margin-bottom: 24px;
 }
 
 .solana-token-mark {
@@ -5165,11 +5166,16 @@ select:focus-visible {
   line-height: 1;
 }
 
+.payment-provider-logo { width: 112px; height: auto; flex: 0 0 auto; object-fit: contain; }
+.solana-payment-method-footer { display: flex; align-items: center; justify-content: center; gap: 9px; margin: -14px auto 24px; color: #37313e; font-size: 13px; font-weight: 800; }
+.solana-payment-method-footer .solana-token-mark { width: 30px; height: 30px; border-radius: 9px; font-size: 22px; }
+.solana-payment-method-footer small { margin-left: 3px; color: #77717e; font-size: 11px; font-weight: 600; }
+
 .solana-payment-heading p,
 .solana-eyebrow {
   margin: 0 0 5px;
-  color: #77717e;
-  font-size: 10px;
+  color: #514b58;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: .1em;
 }
@@ -5237,11 +5243,13 @@ select:focus-visible {
   grid-template-columns: 230px minmax(0, 1fr);
   align-items: center;
   gap: 22px;
-  margin-top: 20px;
-  padding: 20px;
-  border: 1px solid #eae6ed;
-  border-radius: 14px;
+  margin-top: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
 }
+.solana-order-summary { display: grid; gap: 6px; padding: 0 0 18px; border-bottom: 1px solid #ebe7ee; color: #37323d; font-size: 14px; line-height: 1.45; }
+.solana-order-summary span + span { color: #514b58; font-size: 13px; }
 
 .solana-wallet-copy {
   display: grid;
@@ -5263,6 +5271,8 @@ select:focus-visible {
   line-height: 1.5;
   user-select: all;
 }
+.solana-address-wrap { overflow-wrap: anywhere; word-break: break-word; }
+.solana-address-wrap strong { color: #17131d; font-weight: 900; }
 
 .copy-wallet-button {
   display: inline-flex;
@@ -5291,7 +5301,7 @@ select:focus-visible {
   gap: 8px;
   margin: 0;
   color: #716b77;
-  font-size: 11px;
+  font-size: 12px;
   text-align: center;
 }
 
@@ -5325,7 +5335,9 @@ select:focus-visible {
 .wallet-qr-error small { line-height: 1.4; }
 
 .solana-instructions {
-  margin-top: 22px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #ebe7ee;
 }
 
 .solana-instructions h2 {
@@ -5335,13 +5347,16 @@ select:focus-visible {
 
 .solana-instructions ol {
   display: grid;
-  gap: 9px;
+  gap: 11px;
   margin: 0;
-  padding-left: 23px;
+  padding: 0;
+  list-style: none;
   color: #4e4952;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.55;
 }
+.solana-instructions li { display: grid; grid-template-columns: 28px 1fr; align-items: start; gap: 10px; }
+.solana-instructions li::before { content: counter(list-item); display: grid; width: 26px; height: 26px; place-items: center; border-radius: 50%; background: #e7f8f3; color: #087f6a; font-size: 13px; font-weight: 850; }
 
 .solana-warning {
   margin: 15px 0 0;
@@ -5517,11 +5532,17 @@ select:focus-visible {
 }
 
 .solana-receipt-footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 18px;
+  display: grid;
+  align-items: stretch;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid #ebe7ee;
 }
+.payment-amount-confirmation { display: flex; align-items: center; gap: 9px; color: #37323d; font-size: 13px; font-weight: 650; }
+.payment-amount-confirmation input { width: 18px; height: 18px; accent-color: #087f6a; }
+.solana-receipt-footer .solana-receipt-button { width: 100%; min-height: 50px; }
+.solana-receipt-footer .solana-receipt-button:disabled { opacity: .55; cursor: not-allowed; }
 
 .solana-receipt-footer > span {
   display: none;
@@ -6238,18 +6259,18 @@ select:focus-visible {
 }
 
 .solana-payment-total {
-  margin: 18px 0 16px;
-  padding: 17px 20px;
+  margin: 0 0 24px;
+  padding: 18px 0 22px;
   display: grid;
-  gap: 3px;
-  border: 1px solid #e8e1f4;
-  border-radius: 14px;
-  background: linear-gradient(110deg, #f7f4ff, #fff9f4);
+  gap: 5px;
+  border-top: 1px solid #ebe7ee;
+  border-bottom: 1px solid #ebe7ee;
+  background: #fff;
 }
 
 .solana-payment-total > span {
-  color: #6c6574;
-  font-size: 10px;
+  color: #514b58;
+  font-size: 12px;
   font-weight: 850;
   letter-spacing: .12em;
 }
@@ -6263,14 +6284,15 @@ select:focus-visible {
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
+.solana-payment-total > strong small { color: #514b58; font-size: 13px; font-weight: 700; letter-spacing: 0; }
 
 .solana-payment-total > small {
   display: flex;
   align-items: center;
   gap: 8px;
   margin-top: 3px;
-  color: #625a6b;
-  font-size: 10px;
+  color: #514b58;
+  font-size: 12px;
   font-weight: 750;
   letter-spacing: .08em;
 }
@@ -6282,9 +6304,17 @@ select:focus-visible {
   background: var(--intercape-orange);
 }
 
-.solana-payment-page .solana-payment-card > .usdt-conversion {
-  margin-top: -5px;
-  margin-bottom: 16px;
+.payment-amount-conversion { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; }
+.payment-amount-conversion .usdt-conversion { margin: 0; color: #087f6a; font-size: 18px; font-weight: 800; }
+.payment-quote-expiry, .payment-quote-expired { color: #595360; font-size: 12px; font-weight: 600; }
+.payment-quote-expired { color: #a32d2d; }
+
+@media (max-width: 640px) {
+  .solana-payment-page { padding-bottom: 30px !important; }
+  .solana-receipt-footer { position: static !important; inset: auto !important; padding: 18px 0 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+  .solana-instructions ol { padding: 0 !important; font-size: 13px !important; }
+  .solana-wallet-block { padding: 0 !important; }
+  .payment-amount-conversion .usdt-conversion { font-size: 17px; }
 }
 
 .solana-wallet-block { margin-top: 0; }
