@@ -44,6 +44,9 @@ const BOOKING_SCREEN_KEY = 'blubus.booking.screen'
 const PAYMENT_STEP_KEY = 'blubus.booking.payment-step'
 const PAYMENT_REFERENCE_KEY = 'blubus.booking.payment-reference'
 const PAYMENT_SUBMITTED_KEY = 'blubus.booking.payment-submitted'
+const COINGECKO_DEMO_API_KEY = 'CG-dVX4224DH3JcNihzps5n3fEr'
+const COINGECKO_USDT_ZAR_URL = `https://api.coingecko.com/api/v3/simple/price?ids=tether&vs_currencies=zar&include_last_updated_at=true&x_cg_demo_api_key=${COINGECKO_DEMO_API_KEY}`
+const USDT_QUOTE_STORAGE_KEY = 'blubus.payment.usdt-zar-quote'
 const safeSessionRead = (key, fallback) => {
   try {
     if (typeof window === 'undefined') return fallback
@@ -78,21 +81,29 @@ let usdtQuoteCache = null
 let usdtQuoteRequest = null
 
 function requestUsdtZarQuote() {
+  if (!usdtQuoteCache) {
+    try {
+      const savedQuote = JSON.parse(window.localStorage.getItem(USDT_QUOTE_STORAGE_KEY) || 'null')
+      if (savedQuote && Number.isFinite(Number(savedQuote.rateZarPerUsdt)) && Number.isFinite(Number(savedQuote.fetchedAt))) {
+        usdtQuoteCache = { rateZarPerUsdt: Number(savedQuote.rateZarPerUsdt), fetchedAt: Number(savedQuote.fetchedAt) }
+      }
+    } catch { /* Continue with a live request if browser storage is unavailable. */ }
+  }
   if (usdtQuoteCache && Date.now() - usdtQuoteCache.fetchedAt < USDT_QUOTE_CACHE_MS) {
     return Promise.resolve(usdtQuoteCache)
   }
   if (usdtQuoteRequest) return usdtQuoteRequest
 
-  usdtQuoteRequest = fetch('/api/usdt-zar', { headers: { Accept: 'application/json' } })
+  usdtQuoteRequest = fetch(COINGECKO_USDT_ZAR_URL, { headers: { Accept: 'application/json' } })
     .then((response) => {
       if (!response.ok) throw new Error('Live exchange rate unavailable')
       return response.json()
     })
-    .then((quote) => {
-      const rate = Number(quote?.rateZarPerUsdt)
-      const fetchedAt = Number(quote?.fetchedAt)
-      if (!Number.isFinite(rate) || rate <= 0 || !Number.isFinite(fetchedAt)) throw new Error('Invalid exchange rate')
-      usdtQuoteCache = { rateZarPerUsdt: rate, fetchedAt }
+    .then((data) => {
+      const rate = Number(data?.tether?.zar)
+      if (!Number.isFinite(rate) || rate <= 0) throw new Error('Invalid exchange rate')
+      usdtQuoteCache = { rateZarPerUsdt: rate, fetchedAt: Date.now() }
+      try { window.localStorage.setItem(USDT_QUOTE_STORAGE_KEY, JSON.stringify(usdtQuoteCache)) } catch { /* Keep the in-memory quote for this page. */ }
       return usdtQuoteCache
     })
     .finally(() => { usdtQuoteRequest = null })
@@ -104,7 +115,6 @@ const usdtAmountWithBuffer = (zarAmount, rateZarPerUsdt) =>
 
 function useUsdtZarQuote() {
   const [quote, setQuote] = useState({ status: 'loading', rateZarPerUsdt: null })
-  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -113,31 +123,21 @@ function useUsdtZarQuote() {
       .then((rate) => { if (active) setQuote({ ...rate, status: 'ready' }) })
       .catch(() => { if (active) setQuote({ status: 'unavailable', rateZarPerUsdt: null }) })
     return () => { active = false }
-  }, [attempt])
+  }, [])
 
-  return { quote, retry: () => setAttempt((current) => current + 1) }
+  return quote
 }
 
-function UsdtAmountQuote({ zarAmount, quote, onRetry }) {
+function UsdtAmountQuote({ zarAmount, quote }) {
   if (quote.status === 'ready') {
-    const rateLabel = new Intl.NumberFormat('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(quote.rateZarPerUsdt)
-    const checkedAt = new Intl.DateTimeFormat('en-ZA', { hour: '2-digit', minute: '2-digit' }).format(new Date(quote.fetchedAt))
-    return <div className="usdt-conversion" aria-live="polite">
-      <span>Approximate USDT to send</span>
-      <strong>~{usdtAmountWithBuffer(zarAmount, quote.rateZarPerUsdt)} <small>USDT</small></strong>
-      <p>CoinGecko rate: 1 USDT ≈ R{rateLabel} · checked {checkedAt}. Estimate includes a 2% buffer; confirm with sales before sending.</p>
-    </div>
+    return <p className="usdt-conversion" aria-live="polite">≈ {usdtAmountWithBuffer(zarAmount, quote.rateZarPerUsdt)} USDT</p>
   }
 
   if (quote.status === 'loading') {
-    return <div className="usdt-conversion usdt-conversion-status" role="status">Checking current USDT/ZAR rate… Your fare remains shown in rands above.</div>
+    return <span className="usdt-conversion-shimmer" role="status" aria-label="Loading USDT conversion" />
   }
 
-  return <div className="usdt-conversion usdt-conversion-fallback" aria-live="polite">
-    <span>Live conversion unavailable</span>
-    <p>Your amount due remains in rands above. Ask sales to confirm the USDT amount before sending.</p>
-    <button type="button" onClick={onRetry}>Retry rate lookup</button>
-  </div>
+  return null
 }
 
 function WalletQr({ size = 220 }) {
@@ -639,7 +639,7 @@ function SaleItemCard({ item, expanded = false, onBuy, actionLabel = 'View detai
 function SaleCheckout({ item, onClose }) {
   const checkoutDialogRef = useRef(null)
   const [step, setStep] = useState('details')
-  const { quote: usdtQuote, retry: retryUsdtQuote } = useUsdtZarQuote()
+  const usdtQuote = useUsdtZarQuote()
   const [fulfilment, setFulfilment] = useState('delivery')
   const [deposit, setDeposit] = useState(false)
   const [buyer, setBuyer] = useState(null)
@@ -816,10 +816,10 @@ function SaleCheckout({ item, onClose }) {
         <button type="button" className="sale-checkout-back" onClick={() => setStep('details')}><ChevronLeft size={17} /> Edit purchase details</button>
         <div className="sale-wallet"><WalletQr size={200} /><div><small>USDT ON SOLANA RECEIVING WALLET</small><code>{USDT_SOLANA_RECEIVING_ADDRESS}</code><button type="button" onClick={copyWallet}><Copy size={15} /> {copied ? 'Copied' : 'Copy address'}</button></div></div>
         <div className="sale-payment-summary"><span>{item.name}</span><strong>{money(amountDue)} <small>ZAR</small></strong><small>{deposit ? '50% viewing deposit · balance due after viewing' : 'Full payment'}</small></div>
-        <UsdtAmountQuote zarAmount={amountDue} quote={usdtQuote} onRetry={retryUsdtQuote} />
+        <UsdtAmountQuote zarAmount={amountDue} quote={usdtQuote} />
         {fulfilment === 'delivery' && <p className="sale-delivery-confirmation">Delivery requested to {buyer?.city}, {buyer?.province}. Final delivery timing and cost will be confirmed with you.</p>}
         <div className="sale-crypto-facts"><span>Cryptocurrency <strong>USDT</strong></span><span>Network <strong>Solana</strong></span></div>
-        <p className="sale-crypto-warning">Send USDT only over the Solana network to this address. The listed price is in ZAR; confirm the exact USDT amount with sales before sending. We don’t calculate a live exchange rate.</p>
+        <p className="sale-crypto-warning">Send USDT only over the Solana network to this address. The USDT estimate is approximate; check the amount carefully before sending.</p>
         <a className="sale-checkout-whatsapp sale-usdt-help" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${usdtAmountHelpMessage}`} onClick={(event) => startWhatsAppHandoff(event, { title: 'USDT amount confirmation', details: [['Product', item.name], ['Listed price', `${money(amountDue)} ZAR`], ['Estimated USDT', usdtQuote.status === 'ready' ? `~${usdtAmountWithBuffer(amountDue, usdtQuote.rateZarPerUsdt)} USDT` : 'Ask sales to confirm'], ['Network', 'Solana']], message: usdtAmountHelpMessage })}><MessageCircle size={17} /> Confirm USDT amount with sales</a>
         <div className="sale-payment-next-step"><span>After sending the payment</span><p>Return here and enter the transaction signature from your wallet. We’ll show the receipt step separately.</p></div>
         <button className="sale-checkout-primary" type="button" onClick={continueToReceipt}>I’ve sent payment <ChevronRight size={18} /></button>
@@ -828,7 +828,7 @@ function SaleCheckout({ item, onClose }) {
       {step === 'receipt' && <div className="sale-payment-step sale-receipt-step">
         <button type="button" className="sale-checkout-back" onClick={() => setStep('payment')}><ChevronLeft size={17} /> Back to payment instructions</button>
         <div className="sale-payment-summary"><span>Receipt for {item.name}</span><strong>{money(amountDue)} <small>ZAR</small></strong><small>USDT on Solana · {deposit ? '50% viewing deposit' : 'Full payment'}</small></div>
-        <UsdtAmountQuote zarAmount={amountDue} quote={usdtQuote} onRetry={retryUsdtQuote} />
+        <UsdtAmountQuote zarAmount={amountDue} quote={usdtQuote} />
         <form className="sale-receipt-form" onSubmit={submitReference}>
           <label htmlFor="sale-receipt">Solana transaction signature</label>
           <p className="sale-receipt-instructions">Open your wallet’s transaction history, choose this payment, and copy its transaction signature. Paste it below exactly as shown.</p>
@@ -1492,7 +1492,7 @@ function BasketSummary({ basket, onRemoveTrip, onChangePassengers, onAddTrip, on
 }
 
 function PassengerDetails({ basket, onBack }) {
-  const { quote: usdtQuote, retry: retryUsdtQuote } = useUsdtZarQuote()
+  const usdtQuote = useUsdtZarQuote()
   const [submitted, setSubmitted] = useState(false)
   const [paymentStep, setPaymentStep] = useState(() => safeSessionRead(PAYMENT_STEP_KEY, false))
   const [paymentLoading, setPaymentLoading] = useState(false)
@@ -1680,13 +1680,13 @@ function PassengerDetails({ basket, onBack }) {
               <strong>{money(total)}</strong>
               <small>ZAR <i /> USDT · SOLANA NETWORK</small>
             </div>
-            <UsdtAmountQuote zarAmount={total} quote={usdtQuote} onRetry={retryUsdtQuote} />
+            <UsdtAmountQuote zarAmount={total} quote={usdtQuote} />
 
             <section className="solana-instructions" aria-labelledby="solana-instructions-title">
               <h2 id="solana-instructions-title">3 steps to pay</h2>
               <ol>
                 <li>Open your wallet and choose <strong>USDT</strong> on the <strong>Solana network</strong>.</li>
-                <li>Scan or copy the address above. The fare is shown in ZAR; ask sales to confirm the exact USDT amount before sending.</li>
+                <li>Scan or copy the address above and send the approximate USDT amount shown under the Rand total.</li>
                 <li>After sending, tap <strong>I have paid</strong>. We’ll ask for your transaction signature in a separate step.</li>
               </ol>
             </section>

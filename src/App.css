@@ -5904,15 +5904,9 @@ select:focus-visible {
 .sale-payment-summary > strong { color: var(--intercape-orange); font-size: 22px; }
 .sale-payment-summary > strong small { font-size: 10px; }
 .sale-payment-summary > small { color: #655e5d; font-size: 11px; }
-.usdt-conversion { margin: 0 0 12px; padding: 12px 14px; display: grid; gap: 4px; border: 1px solid #d4eee3; border-radius: 12px; background: linear-gradient(115deg, #effaf5, #f5fbf8 62%, #fff); color: #41665a; }
-.usdt-conversion > span { color: #56766b; font-size: 10px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
-.usdt-conversion > strong { color: #087e68; font-family: "Trebuchet MS", Inter, "Segoe UI", sans-serif; font-size: 25px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -.035em; }
-.usdt-conversion > strong small { color: #455c75; font-family: Inter, "Segoe UI", sans-serif; font-size: 12px; letter-spacing: .04em; }
-.usdt-conversion p { margin: 0; color: #5b7069; font-size: 10px; line-height: 1.5; }
-.usdt-conversion-status { display: block; color: #655e5d; font-size: 11px; line-height: 1.5; }
-.usdt-conversion-fallback { border-color: #f0dfc0; background: #fff9ee; }
-.usdt-conversion-fallback > span { color: #926523; }
-.usdt-conversion-fallback button { width: fit-content; margin-top: 3px; padding: 5px 0; border: 0; background: transparent; color: #98530e; font: inherit; font-size: 10px; font-weight: 800; text-decoration: underline; cursor: pointer; }
+.usdt-conversion { margin: 3px 0 0; color: #16836f; font: 700 12px/1.3 Inter, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
+.usdt-conversion-shimmer { display: block; width: 76px; height: 12px; margin-top: 5px; border-radius: 999px; background: linear-gradient(90deg, #e8efec 20%, #f7faf8 45%, #e8efec 70%); background-size: 220% 100%; animation: usdt-shimmer 1.25s ease-in-out infinite; }
+@keyframes usdt-shimmer { to { background-position: -220% 0; } }
 .sale-delivery-confirmation { margin: 10px 0; color: #625b5a; font-size: 11px; line-height: 1.5; }
 .sale-crypto-facts { display: flex; flex-wrap: wrap; gap: 20px; margin: 14px 0; color: #706969; font-size: 11px; }
 .sale-crypto-facts span { display: grid; gap: 4px; }
