@@ -79,7 +79,7 @@ function startWhatsAppHandoff(event, payload) {
     },
   }))
 }
-const USDT_QUOTE_CACHE_MS = 60 * 60 * 1000
+const USDT_QUOTE_CACHE_MS = 5 * 60 * 1000
 let usdtQuoteCache = null
 let usdtQuoteRequest = null
 
@@ -1563,7 +1563,7 @@ function PassengerDetails({ basket, onBack }) {
   }, [paymentStep])
   useEffect(() => {
     if (!paymentStep || usdtQuote.status !== 'ready') return undefined
-    const interval = window.setInterval(() => setQuoteClock(Date.now()), 30000)
+    const interval = window.setInterval(() => setQuoteClock(Date.now()), 1000)
     return () => window.clearInterval(interval)
   }, [paymentStep, usdtQuote.status])
   useEffect(() => {
@@ -1586,6 +1586,7 @@ function PassengerDetails({ basket, onBack }) {
   const exactUsdtAmount = usdtQuote.status === 'ready' ? usdtAmountForZar(total, usdtQuote.rateZarPerUsdt) : null
   const quoteRemainingMs = usdtQuote.status === 'ready' ? Math.max(0, USDT_QUOTE_CACHE_MS - (quoteClock - usdtQuote.fetchedAt)) : 0
   const quoteExpired = usdtQuote.status === 'ready' && quoteRemainingMs === 0
+  const quoteCountdown = `${String(Math.floor(quoteRemainingMs / 60000)).padStart(2, '0')}:${String(Math.floor((quoteRemainingMs % 60000) / 1000)).padStart(2, '0')}`
   const paymentRequestUrl = exactUsdtAmount && !quoteExpired
     ? `solana:${USDT_SOLANA_RECEIVING_ADDRESS}?amount=${exactUsdtAmount}&spl-token=${USDT_SOLANA_MINT}&reference=${paymentOrderReference}`
     : ''
@@ -1717,7 +1718,7 @@ function PassengerDetails({ basket, onBack }) {
               <strong>{formatPaymentRand(total)} <small>ZAR</small></strong>
               <div className="payment-amount-conversion">
                 <UsdtAmountQuote zarAmount={total} quote={usdtQuote} />
-                {usdtQuote.status === 'ready' && <small className={quoteExpired ? 'payment-quote-expired' : 'payment-quote-expiry'} aria-live="polite">{quoteExpired ? 'Quote expired · reload for a fresh amount' : `Quote expires in ${Math.ceil(quoteRemainingMs / 60000)} min`}</small>}
+                {usdtQuote.status === 'ready' && <small className={quoteExpired ? 'payment-quote-expired' : 'payment-quote-expiry'} aria-live="polite">{quoteExpired ? 'Quote expired · reload for a fresh amount' : `Quote expires in ${quoteCountdown}`}</small>}
               </div>
             </div>
 
