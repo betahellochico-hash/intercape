@@ -906,29 +906,7 @@ function SaleItemsPreview({ onViewItem }) {
 }
 
 function Home({ onSearch, onSaleItem, cities }) {
-  const [showAllPopularRoutes, setShowAllPopularRoutes] = useState(false)
   const [showTerms, setShowTerms] = useState(false)
-  const popularRoutes = [
-    ['Johannesburg to Cape Town bus', 'johannesburg', 'cape-town'],
-    ['Cape Town to Johannesburg bus', 'cape-town', 'johannesburg'],
-    ['Johannesburg to Durban bus', 'johannesburg', 'durban'],
-    ['Durban to Johannesburg bus', 'durban', 'johannesburg'],
-    ['Johannesburg to East London bus', 'johannesburg', 'east-london'],
-    ['Johannesburg to Mthatha bus', 'johannesburg', 'mthatha'],
-    ['Cape Town to Durban bus', 'cape-town', 'durban'],
-    ['Johannesburg to Gqeberha bus', 'johannesburg', 'port-elizabeth'],
-    ['Pretoria to Durban bus', 'pretoria', 'durban'],
-    ['Cape Town to Mthatha bus', 'cape-town', 'mthatha'],
-    ['Johannesburg to Bloemfontein bus', 'johannesburg', 'bloemfontein'],
-    ['Johannesburg to Polokwane bus', 'johannesburg', 'polokwane'],
-    ['Cape Town to George bus', 'cape-town', 'george'],
-  ]
-
-  const searchPopularRoute = (label, from, to) => {
-    const [fromName, toName] = label.replace(/ bus$/i, '').split(' to ')
-    saveJourneyDraft({ from: fromName, to: toName, date: today })
-    onSearch({ tripType: 'One Way', passengers: 1, from, to, date: today, hasTimetable: true, routeLines: [] })
-  }
 
   return (
     <main className="home-page">
@@ -937,27 +915,6 @@ function Home({ onSearch, onSaleItem, cities }) {
         <h1>Search Intercape Bus Routes</h1>
         <SearchPanel onSearch={onSearch} cities={cities} />
         <p className="pricing-note">Intercape has a dynamic pricing model, so fares may change with demand and availability. Please refer to our <button type="button" onClick={() => setShowTerms(true)}>T&amp;Cs</button> for further information.</p>
-      </section>
-      <section className="popular-routes-section" aria-labelledby="popular-routes-title">
-        <div className="popular-routes-inner">
-          <div className="popular-routes-brand"><span className="results-eyebrow">PLAN YOUR JOURNEY</span><img src="/assets/intercape-logo.png" alt="Intercape" loading="lazy" /></div>
-          <h2 id="popular-routes-title">Popular Intercape bus routes</h2>
-          <p>Choose a route to search current timetable information and ticket prices.</p>
-          <div className={`popular-route-links${showAllPopularRoutes ? ' is-expanded' : ''}`}>
-            {popularRoutes.map(([label, from, to]) => {
-              const [fromLabel, toLabel] = label.replace(/ bus$/i, '').split(' to ')
-              return <button className="popular-route-card" type="button" key={`${from}-${to}`} onClick={() => searchPopularRoute(label, from, to)}>
-                <span className="popular-route-icon"><BusFront size={19} /></span>
-                <span className="popular-route-card-copy"><strong>{fromLabel}</strong><span><ArrowRight size={14} /> {toLabel}</span><small>View timetable &amp; fares</small></span>
-                <ChevronRight className="popular-route-chevron" size={18} />
-              </button>
-            })}
-          </div>
-          <button className="popular-routes-toggle" type="button" aria-expanded={showAllPopularRoutes} onClick={() => setShowAllPopularRoutes((expanded) => !expanded)}>
-            {showAllPopularRoutes ? 'Show fewer routes' : `View all ${popularRoutes.length} routes`}
-            <ChevronRight size={16} />
-          </button>
-        </div>
       </section>
       <SaleItemsPreview onViewItem={onSaleItem} />
       {showTerms && <TermsDialog onClose={() => setShowTerms(false)} />}

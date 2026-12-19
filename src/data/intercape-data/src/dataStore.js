@@ -396,13 +396,13 @@ export function toCardTrip(trip, pairFile, core) {
     arrivalTime: arrClock,
     departureDayLabel: dayLabel(depDate),   // 'Tue'
     arrivalDayLabel: dayLabel(arrDate),
-    routeType: trip.direct ? 'DIRECT ROUTE' : 'INDIRECT ROUTE',
+    routeType: trip.routeType || (trip.direct ? 'DIRECT ROUTE' : 'INDIRECT ROUTE'),
     routeDescription: route.lineName,       // "Pretoria to Durban via Ermelo"
     coach: operator.name,                   // drives which logo the card shows
     duration: `${h}h ${m}m`,
     available: priced,
     estimated: false,
-    availabilityLabel: priced ? '' : 'No fares available',
+    availabilityLabel: priced ? '' : trip.status === 'sold_out' ? 'Sold Out' : 'No fares available',
     price: priced ? (FROM_PRICE === 'fullFlexi' ? trip.fares.fullFlexi : trip.lowestFare) : null,
     fareClasses: priced
       ? ['fullFlexi', 'flexi', 'saver'].map((id) => ({
