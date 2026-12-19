@@ -160,5 +160,5 @@ const fixedPages = ['/', '/routes/', '/for-sale/']
 const urls = [...fixedPages.map((pathname) => ({ url: `${siteUrl}${pathname}`, lastmod })), ...routeUrls]
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(({ url, lastmod: modified }) => `  <url><loc>${xmlEscape(url)}</loc><lastmod>${modified}</lastmod></url>`).join('\n')}\n</urlset>\n`
 await writeFile(path.join(outputRoot, 'sitemap.xml'), sitemap)
-await writeFile(path.join(outputRoot, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /data/\nSitemap: ${siteUrl}/sitemap.xml\n`)
+await writeFile(path.join(outputRoot, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /data/\nAllow: /data/manifest.json\nAllow: /data/cities.json\nAllow: /data/stations.json\nAllow: /data/operators.json\nAllow: /data/fares.json\nAllow: /data/routes.json\nAllow: /data/search-index.json\nAllow: /data/gaps.json\nSitemap: ${siteUrl}/sitemap.xml\n`)
 console.log(`Generated ${routeUrls.length} route pages and a sitemap with ${urls.length} URLs.`)

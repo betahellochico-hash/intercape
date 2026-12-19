@@ -2,4 +2,12 @@ User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /data/
+Allow: /data/manifest.json
+Allow: /data/cities.json
+Allow: /data/stations.json
+Allow: /data/operators.json
+Allow: /data/fares.json
+Allow: /data/routes.json
+Allow: /data/search-index.json
+Allow: /data/gaps.json
 Sitemap: https://www.intercapebusticket.co.za/sitemap.xml
