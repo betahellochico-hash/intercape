@@ -6835,20 +6835,22 @@ select:focus-visible {
   box-shadow: 0 26px 90px rgb(10 20 30 / 32%);
   animation: card-rise .24s ease-out both;
 }
-.booking-handoff-brand { color: #138565; font-size: 10px; font-weight: 900; letter-spacing: .13em; }
-.booking-handoff-dialog h2 { margin: 8px 0 16px; color: #202b2b; font-size: clamp(20px, 5vw, 25px); }
-.booking-handoff-receipt { overflow: hidden; border: 1px solid #dce9e4; border-radius: 13px; background: #f8fcfa; }
+.booking-handoff-brand { display: flex; align-items: center; gap: 12px; color: var(--intercape-orange); font-size: 10px; font-weight: 900; letter-spacing: .13em; }
+.booking-handoff-brand img { display: block; width: 108px; height: 42px; object-fit: contain; object-position: left center; }
+.booking-handoff-brand span { padding-left: 12px; border-left: 1px solid #eadfd7; }
+.booking-handoff-dialog h2 { margin: 12px 0 16px; color: #29242a; font-size: clamp(20px, 5vw, 25px); }
+.booking-handoff-receipt { overflow: hidden; border: 1px solid #f0ddce; border-radius: 13px; background: #fffaf6; }
 .booking-handoff-receipt > div { display: grid; grid-template-columns: minmax(95px, .75fr) minmax(0, 1.25fr); gap: 12px; padding: 11px 13px; }
-.booking-handoff-receipt > div + div { border-top: 1px dashed #d4e2dc; }
-.booking-handoff-receipt span { color: #67746f; font-size: 11px; }
-.booking-handoff-receipt strong { color: #273b35; font-size: 11px; text-align: right; overflow-wrap: anywhere; }
-.booking-handoff-status { display: flex; align-items: flex-start; gap: 9px; margin-top: 17px; color: #087e68; font-size: 12px; font-weight: 800; line-height: 1.45; }
+.booking-handoff-receipt > div + div { border-top: 1px dashed #e9d8ca; }
+.booking-handoff-receipt span { color: #71665f; font-size: 11px; }
+.booking-handoff-receipt strong { color: #302923; font-size: 11px; text-align: right; overflow-wrap: anywhere; }
+.booking-handoff-status { display: flex; align-items: flex-start; gap: 9px; margin-top: 17px; color: var(--intercape-orange); font-size: 12px; font-weight: 800; line-height: 1.45; }
 .booking-handoff-status svg { flex: 0 0 auto; animation: booking-handoff-spin .9s linear infinite; }
 .booking-handoff-dialog > p { margin: 10px 0 16px; color: #707875; font-size: 11px; line-height: 1.5; }
 .booking-handoff-actions { display: grid; grid-template-columns: 1fr 1.2fr; gap: 9px; }
-.booking-handoff-actions button { min-height: 43px; padding: 9px 12px; border: 1px solid #dce3df; border-radius: 999px; background: #fff; color: #535e59; font: inherit; font-size: 11px; font-weight: 800; cursor: pointer; }
-.booking-handoff-actions button:last-child { border-color: #168b68; background: #138565; color: #fff; }
-.booking-handoff-actions button:last-child:hover { background: #0d7258; }
+.booking-handoff-actions button { min-height: 43px; padding: 9px 12px; border: 1px solid #e3dcd6; border-radius: 999px; background: #fff; color: #514b48; font: inherit; font-size: 11px; font-weight: 800; cursor: pointer; }
+.booking-handoff-actions button:last-child { border-color: var(--intercape-orange); background: var(--intercape-orange); color: #fff; }
+.booking-handoff-actions button:last-child:hover { filter: brightness(.93); }
 @keyframes booking-handoff-spin { to { transform: rotate(360deg); } }
 
 @media (max-width: 420px) {

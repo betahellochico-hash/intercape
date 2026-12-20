@@ -74,7 +74,7 @@ function BookingHandoffDialog({ handoff, onCancel, onContinue }) {
 
   return <div className="booking-handoff-backdrop">
     <section className="booking-handoff-dialog" role="dialog" aria-modal="true" aria-labelledby="booking-handoff-title">
-      <span className="booking-handoff-brand">INTERCAPE - ENQUIRY SUMMARY</span>
+      <div className="booking-handoff-brand"><img src="/assets/intercape-logo.png" alt="Intercape" /><span>BOOKING ENQUIRY</span></div>
       <h2 id="booking-handoff-title">{handoff.title}</h2>
       <div className="booking-handoff-receipt">
         {handoff.details.map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}
