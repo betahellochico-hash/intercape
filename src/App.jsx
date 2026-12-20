@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleUserRound,
+  Copy,
   BusFront,
   Eye,
   Gem,
