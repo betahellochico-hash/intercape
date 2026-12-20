@@ -57,9 +57,11 @@ function startBookingHandoff(event, payload) {
   event?.preventDefault?.()
   const reference = `WEB-${Date.now().toString(36).toUpperCase()}`
   const decodedMessage = decodeURIComponent(payload.message)
-  const message = payload.referenceBeforeTotal
-    ? decodedMessage.replace('\n*TOTAL AMOUNT:', `\nWebsite reference: ${reference}\n*TOTAL AMOUNT:`)
-    : `${decodedMessage}\n*Website reference:* ${reference}`
+  const message = payload.referenceAtTop
+    ? decodedMessage.replace('{{REFERENCE}}', `*Reference:* ${reference}`)
+    : payload.referenceBeforeTotal
+      ? decodedMessage.replace('\n*TOTAL AMOUNT:', `\nWebsite reference: ${reference}\n*TOTAL AMOUNT:`)
+      : `${decodedMessage}\n*Website reference:* ${reference}`
   window.dispatchEvent(new CustomEvent(BOOKING_HANDOFF_EVENT, {
     detail: { ...payload, reference, message: encodeURIComponent(message), details: [...payload.details, ['Website reference', reference]] },
   }))
@@ -1222,39 +1224,47 @@ function PassengerDetails({ basket, onBack }) {
     const childTotal = basket.reduce((sum, item) => sum + tripChildCount(item), 0)
     const passengerName = (prefix) => `${values[`${prefix}FirstName`] || ''} ${values[`${prefix}LastName`] || ''}`.trim()
     const messageLines = [
-      '*INTERCAPE BOOKING RECEIPT*',
-      '------------------------------',
-      '*JOURNEY*',
+      '==============================',
+      '*INTERCAPE*',
+      '_Bus booking request_',
+      '==============================',
+      '',
+      '*BOOKING REQUEST*',
+      '{{REFERENCE}}',
+      '--------------------------------',
       ...basket.flatMap((item, index) => [
-        `Trip ${index + 1}: ${item.trip.departureCity} to ${item.trip.arrivalCity}`,
-        `Date: ${item.trip.departureDate}`,
-        `Adult fare: ${money(item.fareClass.price)} x ${tripPassengerCount(item)}`,
-        ...(tripChildCount(item) ? [`Child fare: ${money(item.fareClass.price / 2)} x ${tripChildCount(item)}`] : []),
+        '',
+        `*TRIP ${index + 1}*`,
+        `*Route:* _${item.trip.departureCity} to ${item.trip.arrivalCity}_`,
+        `*Date of travel:* _${item.trip.departureDate}_`,
+        `*Adult fare:* _${money(item.fareClass.price)} x ${tripPassengerCount(item)}_`,
+        ...(tripChildCount(item) ? [`*Child fare:* _${money(item.fareClass.price / 2)} x ${tripChildCount(item)}_`] : []),
       ]),
       '',
-      '*PASSENGERS*',
+      '*PASSENGER INFORMATION*',
       ...basket.flatMap((item, index) => [
-        `Trip ${index + 1} adults (${tripPassengerCount(item)}):`,
-        ...Array.from({ length: tripPassengerCount(item) }, (_, passengerIndex) => `  ${passengerIndex + 1}. ${passengerName(`passenger-${item.id}-${passengerIndex + 1}`)}`),
+        `*Adults (${tripPassengerCount(item)}):*`,
+        ...Array.from({ length: tripPassengerCount(item) }, (_, passengerIndex) => `- ${passengerName(`passenger-${item.id}-${passengerIndex + 1}`)}`),
         ...(tripChildCount(item) ? [
-          `Trip ${index + 1} children (${tripChildCount(item)}):`,
-          ...Array.from({ length: tripChildCount(item) }, (_, childIndex) => `  ${childIndex + 1}. ${passengerName(`child-${item.id}-${childIndex + 1}`)}`),
+          `*Children (${tripChildCount(item)}):*`,
+          ...Array.from({ length: tripChildCount(item) }, (_, childIndex) => `- ${passengerName(`child-${item.id}-${childIndex + 1}`)}`),
         ] : []),
+        ...(index < basket.length - 1 ? [''] : []),
       ]),
       '',
       '*BOOKING CONTACT*',
-      `Purchaser: ${values.purchaserFirstName || ''} ${values.purchaserLastName || ''}`.trim(),
-      `Mobile: ${values.purchaserPhoneCountry || ''} ${values.purchaserPhone || ''}`,
-      `Emergency contact: ${values.emergencyPhoneCountry || ''} ${values.emergencyPhone || ''}`,
-      '------------------------------',
-      `Passengers: ${passengerCount} (${passengerCount - childTotal} adults, ${childTotal} children)`,
-      'Please confirm seat availability and provide payment steps.',
-      '*TOTAL AMOUNT: ' + money(total) + '*',
+      `*Purchaser:* _${values.purchaserFirstName || ''} ${values.purchaserLastName || ''}_`,
+      `*Mobile:* _${values.purchaserPhoneCountry || ''} ${values.purchaserPhone || ''}_`,
+      `*Emergency contact:* _${values.emergencyPhoneCountry || ''} ${values.emergencyPhone || ''}_`,
+      '',
+      '*Please help me complete this booking.*',
+      '',
+      `*TOTAL PAYABLE FARE: ${money(total)}*`,
     ]
     const message = messageLines.join('\n')
     startBookingHandoff(event, {
       title: 'Seat and payment enquiry',
-      referenceBeforeTotal: true,
+      referenceAtTop: true,
       details: [['Trips', routeSummary.replaceAll('\n', ' ? ')], ['Adults', String(passengerCount - childTotal)], ['Children', String(childTotal)], ['Displayed fare total', money(total)], ['Purchaser', `${values.purchaserFirstName || ''} ${values.purchaserLastName || ''}`.trim()]],
       message: encodeURIComponent(message),
     })
