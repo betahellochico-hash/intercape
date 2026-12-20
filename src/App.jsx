@@ -1179,65 +1179,121 @@ function BasketSummary({ basket, onRemoveTrip, onChangePassengers, onAddTrip, on
 }
 
 function PassengerDetails({ basket, onBack }) {
-  const [processing, setProcessing] = useState(false)
+  const [paymentDialogOpen, setPaymentDialogOpen] = useState(false)
+  const passengerFormRef = useRef(null)
   if (!basket?.length) return null
-  const passengerCount = basket.reduce((sum, item) => sum + Math.max(1, Number(item.passengers) || 1), 0)
-  const total = basket.reduce((sum, item) => sum + item.fareClass.price * Math.max(1, Number(item.passengers) || 1), 0)
-  const routeSummary = basket.map((item) => `${item.trip.departureCity} to ${item.trip.arrivalCity} · ${shortDate(item.trip.departureDate)} · ${item.passengers} passenger(s)`).join('\n')
-  const submitEnquiry = (event) => {
-    event.preventDefault()
-    setProcessing(true)
+
+  const tripPassengerCount = (item) => Math.max(1, Number(item.passengers) || 1)
+  const passengerCount = basket.reduce((sum, item) => sum + tripPassengerCount(item), 0)
+  const total = basket.reduce((sum, item) => sum + item.fareClass.price * tripPassengerCount(item), 0)
+  const routeSummary = basket.map((item, index) => `Trip ${index + 1}: ${item.trip.departureCity} to ${item.trip.arrivalCity} ? ${item.trip.departureDate}`).join('\n')
+  const countries = [
+    ['+27', 'South Africa'], ['+267', 'Botswana'], ['+266', 'Lesotho'],
+    ['+258', 'Mozambique'], ['+264', 'Namibia'], ['+268', 'Eswatini'], ['+263', 'Zimbabwe'],
+  ]
+  const phoneField = (label, name, autoComplete) => (
+    <label className="passenger-field passenger-phone-field" key={name}>
+      <span>{label}</span>
+      <span className="passenger-phone-control">
+        <select aria-label={`${label} country code`} name={`${name}Country`} defaultValue="+27">
+          {countries.map(([code, country]) => <option value={code} key={code}>{code} - {country}</option>)}
+        </select>
+        <span className="phone-divider" aria-hidden="true" />
+        <input name={name} type="tel" autoComplete={autoComplete} inputMode="tel" placeholder="00 000 0000" required />
+      </span>
+    </label>
+  )
+  const copyPurchaser = (event, prefix) => {
+    const form = event.currentTarget.form
+    const values = ['purchaserFirstName', 'purchaserLastName', 'purchaserPhone', 'purchaserPhoneCountry']
+      .map((name) => form.elements.namedItem(name)?.value || '')
+    for (const [suffix, value] of [['FirstName', values[0]], ['LastName', values[1]], ['Phone', values[2]], ['PhoneCountry', values[3]]]) {
+      const field = form.elements.namedItem(`${prefix}${suffix}`)
+      if (field) field.value = value
+    }
   }
-  const continueToTeam = (event) => {
-    const form = document.getElementById('passenger-enquiry-form')
-    const values = Object.fromEntries(new FormData(form).entries())
+  const continueToBookingTeam = (event) => {
+    const values = Object.fromEntries(new FormData(passengerFormRef.current).entries())
     const message = [
-      '*INTERCAPE · SEAT ENQUIRY*',
-      `Trips:\n${routeSummary}`,
+      '*INTERCAPE ? SEAT AND PAYMENT ENQUIRY*',
+      routeSummary,
       `Passengers: ${passengerCount}`,
       `Displayed fare total: ${money(total)}`,
-      `Name: ${values.name}`,
-      `Mobile: ${values.phone}`,
-      `Email: ${values.email || 'Not provided'}`,
-      'Please confirm seat availability and accepted payment options.',
+      `Purchaser: ${values.purchaserFirstName || ''} ${values.purchaserLastName || ''}`,
+      `Mobile: ${values.purchaserPhoneCountry || ''} ${values.purchaserPhone || ''}`,
+      `Passenger details: ${JSON.stringify(values)}`,
+      'Please confirm seat availability and provide the next payment steps.',
     ].join('\n')
     startBookingHandoff(event, {
       title: 'Seat and payment enquiry',
-      details: [['Trips', routeSummary.replaceAll('\n', ' · ')], ['Passengers', String(passengerCount)], ['Displayed fare total', money(total)], ['Name', values.name], ['Mobile', values.phone]],
+      details: [['Trips', routeSummary.replaceAll('\n', ' ? ')], ['Passengers', String(passengerCount)], ['Displayed fare total', money(total)], ['Purchaser', `${values.purchaserFirstName || ''} ${values.purchaserLastName || ''}`.trim()]],
       message: encodeURIComponent(message),
     })
   }
 
-  return <main className="passenger-details-page">
-    <div className="passenger-details-shell">
-      <button type="button" className="passenger-back" onClick={onBack}><ChevronLeft size={21} /><span>Back to basket</span></button>
-      <p className="passenger-booking-summary">{basket.length} trip{basket.length === 1 ? '' : 's'} · {passengerCount} passenger{passengerCount === 1 ? '' : 's'} · <strong>{money(total)}</strong></p>
-      <form className="passenger-details-form" id="passenger-enquiry-form" onSubmit={submitEnquiry}>
-        <section className="passenger-section" aria-labelledby="purchaser-heading">
-          <h2 className="passenger-section-heading" id="purchaser-heading">Your contact details</h2>
-          <div className="passenger-section-content passenger-fields-grid">
-            <label className="passenger-field"><span>Full name</span><input name="name" autoComplete="name" required /></label>
-            <label className="passenger-field"><span>Mobile number</span><input name="phone" type="tel" autoComplete="tel" required /></label>
-            <label className="passenger-field"><span>Email address (optional)</span><input name="email" type="email" autoComplete="email" /></label>
-          </div>
-        </section>
-        <section className="passenger-section" aria-labelledby="trip-enquiry-heading">
-          <h2 className="passenger-section-heading" id="trip-enquiry-heading">Trip details</h2>
-          <div className="passenger-section-content">{basket.map((item, index) => <p className="passenger-route-strip" key={item.id}><strong>Trip {index + 1}: {item.trip.departureCity} to {item.trip.arrivalCity}</strong><span>{shortDate(item.trip.departureDate)} · {item.passengers} passenger(s) · {item.fareClass.name}</span></p>)}</div>
-        </section>
-        <footer className="passenger-fixed-footer"><p>Our booking team will confirm seat availability and explain the available payment options.</p><button type="submit" className="passenger-payment-button">Continue to payment enquiry</button></footer>
-      </form>
-    </div>
-    {processing && <div className="payment-receipt-backdrop"><section className="payment-receipt-dialog" role="dialog" aria-modal="true" aria-labelledby="booking-enquiry-title">
-      <button className="payment-receipt-close" type="button" onClick={() => setProcessing(false)} aria-label="Close enquiry dialog"><X size={20} /></button>
-      <span className="payment-receipt-eyebrow">BOOKING ENQUIRY</span>
-      <h2 id="booking-enquiry-title">Connecting you with the booking team</h2>
-      <p>Your trip and contact details are ready. The team will confirm current seat availability and provide the next steps for payment.</p>
-      <div className="payment-receipt-tip"><strong>{passengerCount} passenger{passengerCount === 1 ? '' : 's'} · {money(total)}</strong><span>{routeSummary.replaceAll('\n', ' · ')}</span></div>
-      <button type="button" className="booking-enquiry-button" onClick={continueToTeam}><MessageCircle size={17} /> Enquire about a seat</button>
-    </section></div>}
-  </main>
+  return (
+    <main className="passenger-details-page">
+      <div className="passenger-details-shell">
+        <button type="button" className="passenger-back" onClick={onBack} aria-label="Back to trips"><ChevronLeft size={21} /><span>Passenger Details</span></button>
+        <p className="passenger-booking-summary">{basket.length} trip{basket.length === 1 ? '' : 's'} ? {passengerCount} passenger fare{passengerCount === 1 ? '' : 's'} ? <strong>{money(total)}</strong></p>
+        <form className="passenger-details-form" ref={passengerFormRef} onSubmit={(event) => { event.preventDefault(); setPaymentDialogOpen(true) }}>
+          <section className="passenger-section" aria-labelledby="purchaser-heading">
+            <h2 className="passenger-section-heading" id="purchaser-heading">Purchaser Information</h2>
+            <div className="passenger-section-content"><div className="passenger-fields-grid">
+              <label className="passenger-field"><span>First Name</span><input name="purchaserFirstName" autoComplete="given-name" required /></label>
+              <label className="passenger-field"><span>Last Name</span><input name="purchaserLastName" autoComplete="family-name" required /></label>
+              <label className="passenger-field"><span>Email Address <small>(Optional)</small></span><input name="purchaserEmail" type="email" autoComplete="email" /></label>
+              {phoneField('Cellphone Number', 'purchaserPhone', 'tel-national')}
+            </div></div>
+          </section>
+          <section className="passenger-section" aria-labelledby="emergency-heading">
+            <h2 className="passenger-section-heading" id="emergency-heading">Emergency Contact</h2>
+            <div className="passenger-section-content">
+              <p className="passenger-field-hint">Emergency Contact Number <strong>(NOT one of the travellers)</strong></p>
+              <div className="passenger-fields-grid single-phone-field">{phoneField('Contact Number', 'emergencyPhone', 'tel-national')}</div>
+            </div>
+          </section>
+          {basket.map((item, tripIndex) => {
+            const basePassengerCount = tripPassengerCount(item)
+            return <div className="passenger-trip-group" key={item.id}>
+              {Array.from({ length: basePassengerCount }, (_, index) => {
+                const prefix = `passenger-${item.id}-${index + 1}`
+                return <section className="passenger-section passenger-trip-section" aria-labelledby={`passenger-heading-${tripIndex}-${index}`} key={prefix}>
+                  <h2 className="passenger-section-heading passenger-trip-heading" id={`passenger-heading-${tripIndex}-${index}`}><span>Passenger Information</span><span className="trip-number">Trip {tripIndex + 1}</span></h2>
+                  <div className="passenger-route-strip"><strong>{item.trip.departureCity}<ChevronRight size={17} />{item.trip.arrivalCity}</strong><span>{shortDate(item.trip.departureDate).replace(',', '')} {item.trip.departureDate.slice(0, 4)}</span></div>
+                  <div className="passenger-section-content">
+                    <div className="passenger-subheading"><h3>Passenger {index + 1} Information</h3><button className="copy-purchaser-button" type="button" onClick={(event) => copyPurchaser(event, prefix)}><Copy size={15} /> Copy from Purchaser?</button></div>
+                    <div className="passenger-fields-grid">
+                      <label className="passenger-field"><span>Name</span><input name={`${prefix}FirstName`} autoComplete="given-name" required /></label>
+                      <label className="passenger-field"><span>Last Name</span><input name={`${prefix}LastName`} autoComplete="family-name" required /></label>
+                      {phoneField('Contact Number', `${prefix}Phone`, 'tel-national')}
+                      <label className="passenger-field"><span>Passenger Type</span><select name={`${prefix}Type`} defaultValue="adult"><option value="adult">Adult ? full fare</option><option value="child">Child under 12 ? full fare</option></select></label>
+                    </div>
+                    {tripIndex === 0 && index === 0 && <p className="child-fare-note">Children travel on a paid passenger ticket. The same fare applies; no child discount is available.</p>}
+                    <fieldset className="baby-question"><legend>Travelling with a Baby on Lap?</legend><div className="baby-options"><label><input type="radio" name={`${prefix}Baby`} value="yes" required /> Yes</label><label><input type="radio" name={`${prefix}Baby`} value="no" /> No</label></div><p>Infant must be under 24 months old. Limited to one per passenger.</p></fieldset>
+                  </div>
+                </section>
+              })}
+            </div>
+          })}
+          <footer className="passenger-fixed-footer">
+            <label className="passenger-terms"><input type="checkbox" name="acceptTerms" defaultChecked required /><span>I Accept the <a href="https://www.intercape.co.za/terms-and-conditions/" target="_blank" rel="noreferrer">Terms &amp; Conditions and Exclusion of Liability</a></span></label>
+            <button type="submit" className="passenger-payment-button">Pay</button>
+          </footer>
+        </form>
+      </div>
+      {paymentDialogOpen && <div className="payment-receipt-backdrop"><section className="payment-receipt-dialog" role="dialog" aria-modal="true" aria-labelledby="booking-enquiry-title">
+        <button className="payment-receipt-close" type="button" onClick={() => setPaymentDialogOpen(false)} aria-label="Close payment enquiry"><X size={20} /></button>
+        <span className="payment-receipt-eyebrow">PAYMENT ENQUIRY</span>
+        <h2 id="booking-enquiry-title">Confirm your booking details</h2>
+        <p>Your passenger details are ready. The booking team will confirm seat availability and provide payment instructions.</p>
+        <div className="payment-receipt-tip"><strong>{passengerCount} passenger{passengerCount === 1 ? '' : 's'} ? {money(total)}</strong><span>{routeSummary.replaceAll('\n', ' ? ')}</span></div>
+        <button type="button" className="booking-enquiry-button" onClick={continueToBookingTeam}><MessageCircle size={17} /> Enquire about a seat</button>
+      </section></div>}
+    </main>
+  )
 }
+
 function tripDateLabel(value) {
   return new Intl.DateTimeFormat('en-ZA', { dateStyle: 'medium' }).format(new Date(`${value}T00:00:00`))
 }
