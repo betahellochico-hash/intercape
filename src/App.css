@@ -2970,13 +2970,6 @@
   font-size: 12px;
 }
 
-.basket-full-fare-note {
-  display: block;
-  color: #6c6671;
-  font-size: 11px;
-  line-height: 1.45;
-}
-
 .basket-total-card > strong {
   display: block;
   padding: 14px 0 17px;
@@ -5033,11 +5026,8 @@ select:focus-visible {
   font-size: 13px;
 }
 
-.child-fare-note {
-  margin: 13px 0 0;
-  color: #6b6670;
-  font-size: 12px;
-  line-height: 1.5;
+.child-count-field {
+  max-width: 220px;
 }
 
 .add-child-passenger {

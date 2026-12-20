@@ -1165,7 +1165,6 @@ function BasketSummary({ basket, onRemoveTrip, onChangePassengers, onAddTrip, on
           <aside className="basket-total-card">
             <h2>Booking total</h2>
             <p>{basket.reduce((sum, item) => sum + item.passengers, 0)} passenger fares across {basket.length} trip{basket.length === 1 ? '' : 's'}</p>
-            <small className="basket-full-fare-note">Every passenger, including children, is charged the selected fare.</small>
             <strong>{money(total)}</strong>
             <button type="button" onClick={onContinue}>Continue to Passenger Details <ChevronRight size={18} /></button>
           </aside>
@@ -1181,12 +1180,14 @@ function BasketSummary({ basket, onRemoveTrip, onChangePassengers, onAddTrip, on
 
 function PassengerDetails({ basket, onBack }) {
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false)
+  const [childCounts, setChildCounts] = useState(() => Object.fromEntries((basket || []).map((item) => [item.id, 0])))
   const passengerFormRef = useRef(null)
   if (!basket?.length) return null
 
   const tripPassengerCount = (item) => Math.max(1, Number(item.passengers) || 1)
-  const passengerCount = basket.reduce((sum, item) => sum + tripPassengerCount(item), 0)
-  const total = basket.reduce((sum, item) => sum + item.fareClass.price * tripPassengerCount(item), 0)
+  const tripChildCount = (item) => Number(childCounts[item.id]) || 0
+  const passengerCount = basket.reduce((sum, item) => sum + tripPassengerCount(item) + tripChildCount(item), 0)
+  const total = basket.reduce((sum, item) => sum + item.fareClass.price * (tripPassengerCount(item) + tripChildCount(item) * 0.5), 0)
   const routeSummary = basket.map((item, index) => `Trip ${index + 1}: ${item.trip.departureCity} to ${item.trip.arrivalCity} ? ${item.trip.departureDate}`).join('\n')
   const countries = [
     ['+27', 'South Africa'], ['+267', 'Botswana'], ['+266', 'Lesotho'],
@@ -1219,6 +1220,7 @@ function PassengerDetails({ basket, onBack }) {
       '*INTERCAPE ? SEAT AND PAYMENT ENQUIRY*',
       routeSummary,
       `Passengers: ${passengerCount}`,
+      `Children: ${basket.reduce((sum, item) => sum + tripChildCount(item), 0)}`,
       `Displayed fare total: ${money(total)}`,
       `Purchaser: ${values.purchaserFirstName || ''} ${values.purchaserLastName || ''}`,
       `Mobile: ${values.purchaserPhoneCountry || ''} ${values.purchaserPhone || ''}`,
@@ -1227,7 +1229,7 @@ function PassengerDetails({ basket, onBack }) {
     ].join('\n')
     startBookingHandoff(event, {
       title: 'Seat and payment enquiry',
-      details: [['Trips', routeSummary.replaceAll('\n', ' ? ')], ['Passengers', String(passengerCount)], ['Displayed fare total', money(total)], ['Purchaser', `${values.purchaserFirstName || ''} ${values.purchaserLastName || ''}`.trim()]],
+      details: [['Trips', routeSummary.replaceAll('\n', ' ? ')], ['Passengers', String(passengerCount)], ['Children', String(basket.reduce((sum, item) => sum + tripChildCount(item), 0))], ['Displayed fare total', money(total)], ['Purchaser', `${values.purchaserFirstName || ''} ${values.purchaserLastName || ''}`.trim()]],
       message: encodeURIComponent(message),
     })
   }
@@ -1256,7 +1258,14 @@ function PassengerDetails({ basket, onBack }) {
           </section>
           {basket.map((item, tripIndex) => {
             const basePassengerCount = tripPassengerCount(item)
+            const childCount = tripChildCount(item)
             return <div className="passenger-trip-group" key={item.id}>
+              <section className="passenger-section child-count-section">
+                <h2 className="passenger-section-heading"><span>Children</span><span className="trip-number">Trip {tripIndex + 1} · {money(item.fareClass.price / 2)} each</span></h2>
+                <div className="passenger-section-content">
+                  <label className="passenger-field child-count-field"><span>Number of children</span><input type="number" name={`children-${item.id}`} min="0" max="9" value={childCount} onChange={(event) => setChildCounts((current) => ({ ...current, [item.id]: Math.max(0, Math.min(9, Number(event.target.value) || 0)) }))} /></label>
+                </div>
+              </section>
               {Array.from({ length: basePassengerCount }, (_, index) => {
                 const prefix = `passenger-${item.id}-${index + 1}`
                 return <section className="passenger-section passenger-trip-section" aria-labelledby={`passenger-heading-${tripIndex}-${index}`} key={prefix}>
@@ -1268,10 +1277,22 @@ function PassengerDetails({ basket, onBack }) {
                       <label className="passenger-field"><span>Name</span><input name={`${prefix}FirstName`} autoComplete="given-name" required /></label>
                       <label className="passenger-field"><span>Last Name</span><input name={`${prefix}LastName`} autoComplete="family-name" required /></label>
                       {phoneField('Contact Number', `${prefix}Phone`, 'tel-national')}
-                      <label className="passenger-field"><span>Passenger Type</span><select name={`${prefix}Type`} defaultValue="adult"><option value="adult">Adult ? full fare</option><option value="child">Child under 12 ? full fare</option></select></label>
                     </div>
-                    {tripIndex === 0 && index === 0 && <p className="child-fare-note">Children travel on a paid passenger ticket. The same fare applies; no child discount is available.</p>}
                     <fieldset className="baby-question"><legend>Travelling with a Baby on Lap?</legend><div className="baby-options"><label><input type="radio" name={`${prefix}Baby`} value="yes" required /> Yes</label><label><input type="radio" name={`${prefix}Baby`} value="no" /> No</label></div><p>Infant must be under 24 months old. Limited to one per passenger.</p></fieldset>
+                  </div>
+                </section>
+              })}
+              {Array.from({ length: childCount }, (_, index) => {
+                const prefix = `child-${item.id}-${index + 1}`
+                return <section className="passenger-section passenger-trip-section" aria-labelledby={`child-heading-${tripIndex}-${index}`} key={prefix}>
+                  <h2 className="passenger-section-heading passenger-trip-heading" id={`child-heading-${tripIndex}-${index}`}><span>Child {index + 1} Information</span><span className="trip-number">Trip {tripIndex + 1}</span></h2>
+                  <div className="passenger-route-strip"><strong>{item.trip.departureCity}<ChevronRight size={17} />{item.trip.arrivalCity}</strong><span>{shortDate(item.trip.departureDate).replace(',', '')} {item.trip.departureDate.slice(0, 4)}</span></div>
+                  <div className="passenger-section-content">
+                    <div className="passenger-fields-grid">
+                      <label className="passenger-field"><span>Name</span><input name={`${prefix}FirstName`} autoComplete="given-name" required /></label>
+                      <label className="passenger-field"><span>Last Name</span><input name={`${prefix}LastName`} autoComplete="family-name" required /></label>
+                      {phoneField('Contact Number', `${prefix}Phone`, 'tel-national')}
+                    </div>
                   </div>
                 </section>
               })}
