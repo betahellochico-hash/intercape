@@ -56,7 +56,10 @@ const safeSessionRemove = (key) => {
 function startBookingHandoff(event, payload) {
   event?.preventDefault?.()
   const reference = `WEB-${Date.now().toString(36).toUpperCase()}`
-  const message = `${decodeURIComponent(payload.message)}\n*Website reference:* ${reference}`
+  const decodedMessage = decodeURIComponent(payload.message)
+  const message = payload.referenceBeforeTotal
+    ? decodedMessage.replace('\n*TOTAL AMOUNT:', `\nWebsite reference: ${reference}\n*TOTAL AMOUNT:`)
+    : `${decodedMessage}\n*Website reference:* ${reference}`
   window.dispatchEvent(new CustomEvent(BOOKING_HANDOFF_EVENT, {
     detail: { ...payload, reference, message: encodeURIComponent(message), details: [...payload.details, ['Website reference', reference]] },
   }))
@@ -1216,20 +1219,43 @@ function PassengerDetails({ basket, onBack }) {
   }
   const continueToBookingTeam = (event) => {
     const values = Object.fromEntries(new FormData(passengerFormRef.current).entries())
-    const message = [
-      '*INTERCAPE ? SEAT AND PAYMENT ENQUIRY*',
-      routeSummary,
-      `Passengers: ${passengerCount}`,
-      `Children: ${basket.reduce((sum, item) => sum + tripChildCount(item), 0)}`,
-      `Displayed fare total: ${money(total)}`,
-      `Purchaser: ${values.purchaserFirstName || ''} ${values.purchaserLastName || ''}`,
+    const childTotal = basket.reduce((sum, item) => sum + tripChildCount(item), 0)
+    const passengerName = (prefix) => `${values[`${prefix}FirstName`] || ''} ${values[`${prefix}LastName`] || ''}`.trim()
+    const messageLines = [
+      '*INTERCAPE BOOKING RECEIPT*',
+      '------------------------------',
+      '*JOURNEY*',
+      ...basket.flatMap((item, index) => [
+        `Trip ${index + 1}: ${item.trip.departureCity} to ${item.trip.arrivalCity}`,
+        `Date: ${item.trip.departureDate}`,
+        `Adult fare: ${money(item.fareClass.price)} x ${tripPassengerCount(item)}`,
+        ...(tripChildCount(item) ? [`Child fare: ${money(item.fareClass.price / 2)} x ${tripChildCount(item)}`] : []),
+      ]),
+      '',
+      '*PASSENGERS*',
+      ...basket.flatMap((item, index) => [
+        `Trip ${index + 1} adults (${tripPassengerCount(item)}):`,
+        ...Array.from({ length: tripPassengerCount(item) }, (_, passengerIndex) => `  ${passengerIndex + 1}. ${passengerName(`passenger-${item.id}-${passengerIndex + 1}`)}`),
+        ...(tripChildCount(item) ? [
+          `Trip ${index + 1} children (${tripChildCount(item)}):`,
+          ...Array.from({ length: tripChildCount(item) }, (_, childIndex) => `  ${childIndex + 1}. ${passengerName(`child-${item.id}-${childIndex + 1}`)}`),
+        ] : []),
+      ]),
+      '',
+      '*BOOKING CONTACT*',
+      `Purchaser: ${values.purchaserFirstName || ''} ${values.purchaserLastName || ''}`.trim(),
       `Mobile: ${values.purchaserPhoneCountry || ''} ${values.purchaserPhone || ''}`,
-      `Passenger details: ${JSON.stringify(values)}`,
-      'Please confirm seat availability and provide the next payment steps.',
-    ].join('\n')
+      `Emergency contact: ${values.emergencyPhoneCountry || ''} ${values.emergencyPhone || ''}`,
+      '------------------------------',
+      `Passengers: ${passengerCount} (${passengerCount - childTotal} adults, ${childTotal} children)`,
+      'Please confirm seat availability and provide payment steps.',
+      '*TOTAL AMOUNT: ' + money(total) + '*',
+    ]
+    const message = messageLines.join('\n')
     startBookingHandoff(event, {
       title: 'Seat and payment enquiry',
-      details: [['Trips', routeSummary.replaceAll('\n', ' ? ')], ['Passengers', String(passengerCount)], ['Children', String(basket.reduce((sum, item) => sum + tripChildCount(item), 0))], ['Displayed fare total', money(total)], ['Purchaser', `${values.purchaserFirstName || ''} ${values.purchaserLastName || ''}`.trim()]],
+      referenceBeforeTotal: true,
+      details: [['Trips', routeSummary.replaceAll('\n', ' ? ')], ['Adults', String(passengerCount - childTotal)], ['Children', String(childTotal)], ['Displayed fare total', money(total)], ['Purchaser', `${values.purchaserFirstName || ''} ${values.purchaserLastName || ''}`.trim()]],
       message: encodeURIComponent(message),
     })
   }
@@ -1308,8 +1334,15 @@ function PassengerDetails({ basket, onBack }) {
         <button className="payment-receipt-close" type="button" onClick={() => setPaymentDialogOpen(false)} aria-label="Close payment enquiry"><X size={20} /></button>
         <span className="payment-receipt-eyebrow">PAYMENT ENQUIRY</span>
         <h2 id="booking-enquiry-title">Confirm your booking details</h2>
-        <p>Your passenger details are ready. The booking team will confirm seat availability and provide payment instructions.</p>
-        <div className="payment-receipt-tip"><strong>{passengerCount} passenger{passengerCount === 1 ? '' : 's'} ? {money(total)}</strong><span>{routeSummary.replaceAll('\n', ' ? ')}</span></div>
+        <p>Review your trip, passenger details and total before sending the booking enquiry.</p>
+        <div className="payment-receipt-tip">
+          {basket.map((item, index) => <div className="payment-receipt-trip" key={item.id}>
+            <strong>Trip {index + 1}: {item.trip.departureCity} to {item.trip.arrivalCity}</strong>
+            <span>{item.trip.departureDate} · {tripPassengerCount(item)} adult{tripPassengerCount(item) === 1 ? '' : 's'} · {money(item.fareClass.price * tripPassengerCount(item))}</span>
+            {tripChildCount(item) > 0 && <span>{tripChildCount(item)} child{tripChildCount(item) === 1 ? '' : 'ren'} · {money(item.fareClass.price / 2)} each · {money(item.fareClass.price / 2 * tripChildCount(item))}</span>}
+          </div>)}
+          <div className="payment-receipt-total"><span>{passengerCount - basket.reduce((sum, item) => sum + tripChildCount(item), 0)} adults · {basket.reduce((sum, item) => sum + tripChildCount(item), 0)} children</span><strong>Total amount: {money(total)}</strong></div>
+        </div>
         <button type="button" className="booking-enquiry-button" onClick={continueToBookingTeam}><MessageCircle size={17} /> Enquire about a seat</button>
       </section></div>}
     </main>

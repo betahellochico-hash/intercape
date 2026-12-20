@@ -5985,9 +5985,12 @@ select:focus-visible {
 .payment-receipt-eyebrow, .payment-signature-rejected > span { display: block; padding-right: 34px; color: var(--intercape-orange); font-size: 10px; font-weight: 850; letter-spacing: .1em; }
 .payment-receipt-dialog h2, .payment-signature-rejected h2 { margin: 9px 38px 7px 0; color: #302c2e; font-size: clamp(21px, 4vw, 27px); line-height: 1.2; }
 .payment-receipt-dialog > p, .payment-signature-rejected > p { margin: 0 0 15px; color: #6c6666; font-size: 13px; line-height: 1.55; }
-.payment-receipt-tip { margin: 14px 0; padding: 12px 14px; display: grid; gap: 4px; border-left: 3px solid var(--intercape-orange); border-radius: 0 10px 10px 0; background: #fff8f2; }
-.payment-receipt-tip strong { color: #393334; font-size: 12px; }
-.payment-receipt-tip span { color: #6c6666; font-size: 11px; line-height: 1.5; }
+.payment-receipt-tip { margin: 14px 0; padding: 14px; display: grid; gap: 12px; border: 1px solid #f0dfd1; border-left: 3px solid var(--intercape-orange); border-radius: 0 10px 10px 0; background: #fffaf6; }
+.payment-receipt-trip { display: grid; gap: 5px; padding-bottom: 10px; border-bottom: 1px solid #eee4dc; }
+.payment-receipt-trip strong { color: #393334; font-size: 12px; }
+.payment-receipt-trip span, .payment-receipt-total span { color: #6c6666; font-size: 11px; line-height: 1.5; }
+.payment-receipt-total { display: grid; gap: 5px; }
+.payment-receipt-total strong { color: #2f2a28; font-size: 17px; }
 .payment-receipt-entry-form { display: grid; gap: 9px; margin-top: 16px; }
 .payment-receipt-entry-form > label { color: #393334; font-size: 12px; font-weight: 800; }
 .payment-receipt-entry-form > input { width: 100%; min-height: 50px; padding: 11px 12px; border: 1px solid #dcd6d1; border-radius: 10px; color: #302c2e; font: inherit; font-size: 13px; }
