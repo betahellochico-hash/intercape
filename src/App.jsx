@@ -4,7 +4,6 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleUserRound,
-  Copy,
   BusFront,
   Eye,
   Gem,
@@ -26,7 +25,6 @@ import {
   ArrowRight,
   RotateCcw,
 } from 'lucide-react'
-import QRCode from 'qrcode'
 import { useRouteStore } from './data/routeStore'
 import { getRouteOptions, searchCities } from './data/intercape-data/src/dataStore'
 import { fleetEntertainment, fleetModels, fleetSafetyIntro, fleetSafetyMeasures, saleItems } from './data/fleet'
@@ -34,21 +32,11 @@ import TripCard from './components/TripCard'
 import { money, resultDate } from './utils/formatters'
 import './App.css'
 
-const WHATSAPP_NUMBER = '19139903930'
-const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Hello, I need assistance with my journey.')}`
-const USDT_SOLANA_RECEIVING_ADDRESS = 'bARRK7ZUfSrkoKP593Sq2Sp9e2NQfmVVREyLsirS89R'
-const WHATSAPP_HANDOFF_EVENT = 'intercape:whatsapp-handoff'
+const BOOKING_TEAM_NUMBER = '19139903930'
+const BOOKING_TEAM_URL = `https://wa.me/${BOOKING_TEAM_NUMBER}?text=${encodeURIComponent('Hello, I need assistance with my journey.')}`
+const BOOKING_HANDOFF_EVENT = 'intercape:booking-enquiry-handoff'
 const BOOKING_BASKET_KEY = 'blubus.booking.basket'
-const PASSENGER_DETAILS_KEY = 'blubus.booking.passenger-details'
 const BOOKING_SCREEN_KEY = 'blubus.booking.screen'
-const PAYMENT_STEP_KEY = 'blubus.booking.payment-step'
-const PAYMENT_REFERENCE_KEY = 'blubus.booking.payment-reference'
-const PAYMENT_SUBMITTED_KEY = 'blubus.booking.payment-submitted'
-const PAYMENT_ORDER_REFERENCE_KEY = 'blubus.booking.payment-order-reference'
-const USDT_SOLANA_MINT = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'
-const COINGECKO_DEMO_API_KEY = 'CG-dVX4224DH3JcNihzps5n3fEr'
-const COINGECKO_USDT_ZAR_URL = `https://api.coingecko.com/api/v3/simple/price?ids=tether&vs_currencies=zar&include_last_updated_at=true&x_cg_demo_api_key=${COINGECKO_DEMO_API_KEY}`
-const USDT_QUOTE_STORAGE_KEY = 'blubus.payment.usdt-zar-quote'
 const safeSessionRead = (key, fallback) => {
   try {
     if (typeof window === 'undefined') return fallback
@@ -64,153 +52,34 @@ const safeSessionWrite = (key, value) => {
 const safeSessionRemove = (key) => {
   try { if (typeof window !== 'undefined') window.sessionStorage.removeItem(key) } catch { /* Ignore unavailable session storage. */ }
 }
-const isSolanaSignature = (value) => /^[1-9A-HJ-NP-Za-km-z]{87,88}$/.test(value.trim())
-const formatPaymentRand = (value) => `R ${new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)}`
-function startWhatsAppHandoff(event, payload) {
+function startBookingHandoff(event, payload) {
   event?.preventDefault?.()
   const reference = `WEB-${Date.now().toString(36).toUpperCase()}`
   const message = `${decodeURIComponent(payload.message)}\n*Website reference:* ${reference}`
-  window.dispatchEvent(new CustomEvent(WHATSAPP_HANDOFF_EVENT, {
-    detail: {
-      ...payload,
-      reference,
-      message: encodeURIComponent(message),
-      details: [...payload.details, ['Website reference', reference]],
-    },
+  window.dispatchEvent(new CustomEvent(BOOKING_HANDOFF_EVENT, {
+    detail: { ...payload, reference, message: encodeURIComponent(message), details: [...payload.details, ['Website reference', reference]] },
   }))
 }
-const USDT_QUOTE_CACHE_MS = 20 * 60 * 1000
-let usdtQuoteCache = null
-let usdtQuoteRequest = null
 
-function requestUsdtZarQuote() {
-  if (!usdtQuoteCache) {
-    try {
-      const savedQuote = JSON.parse(window.localStorage.getItem(USDT_QUOTE_STORAGE_KEY) || 'null')
-      if (savedQuote && Number.isFinite(Number(savedQuote.rateZarPerUsdt)) && Number.isFinite(Number(savedQuote.fetchedAt))) {
-        usdtQuoteCache = { rateZarPerUsdt: Number(savedQuote.rateZarPerUsdt), fetchedAt: Number(savedQuote.fetchedAt) }
-      }
-    } catch { /* Continue with a live request if browser storage is unavailable. */ }
-  }
-  if (usdtQuoteCache && Date.now() - usdtQuoteCache.fetchedAt < USDT_QUOTE_CACHE_MS) {
-    return Promise.resolve(usdtQuoteCache)
-  }
-  if (usdtQuoteRequest) return usdtQuoteRequest
-
-  usdtQuoteRequest = fetch(COINGECKO_USDT_ZAR_URL, { headers: { Accept: 'application/json' } })
-    .then((response) => {
-      if (!response.ok) throw new Error('Live exchange rate unavailable')
-      return response.json()
-    })
-    .then((data) => {
-      const rate = Number(data?.tether?.zar)
-      if (!Number.isFinite(rate) || rate <= 0) throw new Error('Invalid exchange rate')
-      usdtQuoteCache = { rateZarPerUsdt: rate, fetchedAt: Date.now() }
-      try { window.localStorage.setItem(USDT_QUOTE_STORAGE_KEY, JSON.stringify(usdtQuoteCache)) } catch { /* Keep the in-memory quote for this page. */ }
-      return usdtQuoteCache
-    })
-    .finally(() => { usdtQuoteRequest = null })
-  return usdtQuoteRequest
-}
-
-const usdtAmountForZar = (zarAmount, rateZarPerUsdt) =>
-  (Math.round((zarAmount / rateZarPerUsdt) * 100) / 100).toFixed(2)
-
-function createPaymentOrderReference() {
-  const alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
-  const bytes = new Uint8Array(32)
-  if (window.crypto?.getRandomValues) window.crypto.getRandomValues(bytes)
-  else bytes.forEach((_, index) => { bytes[index] = Math.floor(Math.random() * 256) })
-  let number = BigInt(`0x${Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')}`)
-  let encoded = ''
-  while (number > 0n) {
-    const remainder = Number(number % 58n)
-    encoded = alphabet[remainder] + encoded
-    number /= 58n
-  }
-  for (const byte of bytes) {
-    if (byte !== 0) break
-    encoded = `1${encoded}`
-  }
-  return encoded || '1'
-}
-
-function useUsdtZarQuote() {
-  const [quote, setQuote] = useState({ status: 'loading', rateZarPerUsdt: null })
-
-  useEffect(() => {
-    let active = true
-    setQuote({ status: 'loading', rateZarPerUsdt: null })
-    requestUsdtZarQuote()
-      .then((rate) => { if (active) setQuote({ ...rate, status: 'ready' }) })
-      .catch(() => { if (active) setQuote({ status: 'unavailable', rateZarPerUsdt: null }) })
-    return () => { active = false }
-  }, [])
-
-  return quote
-}
-
-function UsdtAmountQuote({ zarAmount, quote }) {
-  if (quote.status === 'ready') {
-    return <p className="usdt-conversion" aria-live="polite">≈ {usdtAmountForZar(zarAmount, quote.rateZarPerUsdt)} USDT</p>
-  }
-
-  if (quote.status === 'loading') {
-    return <span className="usdt-conversion-shimmer" role="status" aria-label="Loading USDT conversion" />
-  }
-
-  return null
-}
-
-function WalletQr({ size = 220, value = USDT_SOLANA_RECEIVING_ADDRESS, alt = 'USDT on Solana payment QR code' }) {
-  const [source, setSource] = useState('')
-  const [failed, setFailed] = useState(false)
-  const [attempt, setAttempt] = useState(0)
-  useEffect(() => {
-    let active = true
-    setFailed(false)
-    if (!value) { setSource(''); return undefined }
-    QRCode.toDataURL(value, {
-      width: size,
-      margin: 2,
-      errorCorrectionLevel: 'M',
-      color: { dark: '#14213d', light: '#ffffff' },
-    }).then((dataUrl) => {
-      if (active) setSource(dataUrl)
-    }).catch(() => {
-      if (active) { setSource(''); setFailed(true) }
-    })
-    return () => { active = false }
-  }, [size, attempt, value])
-
-  return !value
-    ? <span className="wallet-qr-placeholder" style={{ width: size, height: size }} role="status">Preparing payment request…</span>
-    : source
-    ? <img src={source} alt={alt} width={size} height={size} />
-    : failed
-      ? <span className="wallet-qr-placeholder wallet-qr-error" style={{ width: size, height: size }} role="alert">QR could not be prepared.<button type="button" onClick={() => setAttempt((current) => current + 1)}>Try again</button><small>You can still copy the wallet address.</small></span>
-      : <span className="wallet-qr-placeholder" style={{ width: size, height: size }} role="status">Preparing payment QR…</span>
-}
-
-function WhatsAppHandoffDialog({ handoff, onCancel, onContinue }) {
+function BookingHandoffDialog({ handoff, onCancel, onContinue }) {
   useEffect(() => {
     const onKeyDown = (event) => { if (event.key === 'Escape') onCancel() }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onCancel])
 
-  return <div className="whatsapp-handoff-backdrop">
-    <section className="whatsapp-handoff-dialog" role="dialog" aria-modal="true" aria-labelledby="whatsapp-handoff-title">
-      <span className="whatsapp-handoff-brand">INTERCAPE · WEBSITE RECEIPT</span>
-      <h2 id="whatsapp-handoff-title">{handoff.title}</h2>
-      <div className="whatsapp-handoff-receipt">
+  return <div className="booking-handoff-backdrop">
+    <section className="booking-handoff-dialog" role="dialog" aria-modal="true" aria-labelledby="booking-handoff-title">
+      <span className="booking-handoff-brand">INTERCAPE - ENQUIRY SUMMARY</span>
+      <h2 id="booking-handoff-title">{handoff.title}</h2>
+      <div className="booking-handoff-receipt">
         {handoff.details.map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}
       </div>
-      <div className="whatsapp-handoff-status" role="status"><LoaderCircle size={19} /><span>Connecting you to the next available urgent sales support on WhatsApp…</span></div>
-      <p>Your receipt details are prepared. WhatsApp will open with the message ready; tap Send there.</p>
-      <div className="whatsapp-handoff-actions">
+      <div className="booking-handoff-status" role="status"><LoaderCircle size={19} /><span>Preparing your enquiry for the booking team...</span></div>
+      <p>Your trip or listing details are ready to share with our team.</p>
+      <div className="booking-handoff-actions">
         <button type="button" onClick={onCancel}>Stay on this page</button>
-        <button type="button" onClick={onContinue}>Open WhatsApp now</button>
+        <button type="button" onClick={onContinue}>Continue to booking team</button>
       </div>
     </section>
   </div>
@@ -581,7 +450,7 @@ function PartnerFooter() {
         </div>
         <div className="partner-support">
           <span>Need help with a booking?</span>
-          <WhatsAppWidget />
+          <BookingContactWidget />
         </div>
       </div>
       <div className="partner-fleet" aria-hidden="true">
@@ -664,25 +533,10 @@ function SaleItemCard({ item, expanded = false, onBuy, actionLabel = 'View detai
 
 function SaleCheckout({ item, onClose }) {
   const checkoutDialogRef = useRef(null)
-  const [step, setStep] = useState('details')
-  const usdtQuote = useUsdtZarQuote()
-  const [fulfilment, setFulfilment] = useState('delivery')
-  const [deposit, setDeposit] = useState(false)
   const [buyer, setBuyer] = useState(null)
-  const [signature, setSignature] = useState('')
-  const [signatureError, setSignatureError] = useState('')
-  const [signatureRejected, setSignatureRejected] = useState(false)
-  const [copied, setCopied] = useState(false)
+  const [fulfilment, setFulfilment] = useState('delivery')
   const productPrice = Number(String(item.price).replace(/[^0-9]/g, ''))
-  const isCoach = item.name === '2019 Volvo B11R / Marcopolo 1350 New G7'
-  const depositAllowed = isCoach && fulfilment === 'viewing'
-  const amountDue = deposit && depositAllowed ? Math.ceil(productPrice / 2) : productPrice
-  const isKnownDate = Number.isFinite(productPrice) && productPrice > 0
-
-  useEffect(() => {
-    if (step === 'details' || !checkoutDialogRef.current) return
-    checkoutDialogRef.current.scrollTo({ top: 0, behavior: 'auto' })
-  }, [step])
+  const amount = Number.isFinite(productPrice) ? money(productPrice) : item.price
 
   useEffect(() => {
     const onKeyDown = (event) => { if (event.key === 'Escape') onClose() }
@@ -690,205 +544,55 @@ function SaleCheckout({ item, onClose }) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose])
 
-  const copyWallet = async () => {
-    try {
-      await navigator.clipboard.writeText(USDT_SOLANA_RECEIVING_ADDRESS)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 2000)
-    } catch {
-      setCopied(false)
-    }
-  }
-
-  const continueToPayment = (event) => {
+  const submitEnquiry = (event) => {
     event.preventDefault()
     const values = Object.fromEntries(new FormData(event.currentTarget).entries())
     setBuyer(values)
-    setStep('payment')
-  }
-
-  const continueToReceipt = () => {
-    setSignatureError('')
-    setStep('receipt')
-  }
-
-  const sendWhatsAppInquiry = (form, event) => {
-    if (!form.reportValidity()) return
-    const values = Object.fromEntries(new FormData(form).entries())
-    setBuyer(values)
-    const productDetails = item.name === 'Venter Bushbaby' ? ' (2.3m x 1.4m x 1m)' : ''
-    const fulfilmentDetails = fulfilment === 'delivery'
-      ? `Delivery requested\n- Address: ${values.address}\n- Location: ${values.city}, ${values.province}`
-      : `Viewing requested\n- Preferred date: ${values.viewingDate}\n- Location: ${values.city}, ${values.province}`
     const message = [
-      '*INTERCAPE FLEET · WEBSITE ENQUIRY RECEIPT*',
-      '━━━━━━━━━━━━━━━━━━',
-      `*Product:* ${item.name}${productDetails}`,
-      `*Listed price:* ${item.price}`,
-      `*Availability:* ${item.availability}`,
-      '',
-      '*CUSTOMER DETAILS*',
-      `- Name: ${values.name}`,
-      `- WhatsApp: ${values.phone}`,
-      `- Alternate contact: ${values.urgentPhone}`,
-      `- Email: ${values.email}`,
-      '',
-      '*REQUEST*',
-      ...fulfilmentDetails.split('\n'),
-      '',
-      '_Please share more information and confirm the next steps._',
-      '━━━━━━━━━━━━━━━━━━',
+      '*INTERCAPE FLEET · SALES ENQUIRY*',
+      `Product: ${item.name}`,
+      `Listed price: ${amount}`,
+      `Request: ${fulfilment === 'delivery' ? 'Delivery details' : 'Viewing arrangement'}`,
+      `Customer: ${values.name}`,
+      `Mobile: ${values.phone}`,
+      `Email: ${values.email}`,
+      `Location: ${values.city}, ${values.province}`,
+      fulfilment === 'delivery' ? `Delivery address: ${values.address}` : `Preferred viewing date: ${values.viewingDate}`,
+      'Please confirm availability and the accepted payment options before I proceed.',
     ].join('\n')
-    startWhatsAppHandoff(event, {
+    startBookingHandoff(event, {
       title: 'Fleet sales enquiry',
-      details: [['Product', item.name], ['Listed price', item.price], ['Availability', item.availability], ['Request', fulfilment === 'delivery' ? 'Delivery information' : 'Viewing arrangement'], ['Customer', values.name], ['WhatsApp', values.phone]],
+      details: [['Product', item.name], ['Listed price', amount], ['Customer', values.name], ['Mobile', values.phone], ['Location', `${values.city}, ${values.province}`]],
       message: encodeURIComponent(message),
     })
   }
 
-  const submitReference = (event) => {
-    event.preventDefault()
-    if (!isSolanaSignature(signature)) {
-      setSignatureError('That signature could not be accepted. Copy it directly from your wallet and try again.')
-      setSignatureRejected(true)
-      return
-    }
-    setSignatureError('')
-    setStep('complete')
-  }
-
-  const paymentWhatsAppMessage = encodeURIComponent([
-    '*INTERCAPE FLEET · PAYMENT RECEIPT*',
-    '━━━━━━━━━━━━━━━━━━',
-    `*Product:* ${item.name}`,
-    `*Amount paid:* ${money(amountDue)} ZAR`,
-    `*Approximate USDT:* ${usdtQuote.status === 'ready' ? `~${usdtAmountForZar(amountDue, usdtQuote.rateZarPerUsdt)} USDT` : 'Rate unavailable; please confirm amount with sales'}`,
-    `*Payment method:* USDT on Solana`,
-    `*Transaction signature:* ${signature}`,
-    '',
-    '*CUSTOMER*',
-    `- Name: ${buyer?.name || ''}`,
-    `- WhatsApp: ${buyer?.phone || ''}`,
-    `- Alternate contact: ${buyer?.urgentPhone || ''}`,
-    `- Email: ${buyer?.email || ''}`,
-    `- Fulfilment: ${fulfilment === 'delivery' ? 'Delivery' : 'Viewing'}`,
-    `- Location: ${buyer?.city || ''}, ${buyer?.province || ''}`,
-    ...(fulfilment === 'delivery' ? [`- Delivery address: ${buyer?.address || ''}`] : [`- Preferred viewing date: ${buyer?.viewingDate || ''}`]),
-    '',
-    '_Please verify this USDT payment on Solana and advise me on the next steps._',
-    '━━━━━━━━━━━━━━━━━━',
-  ].join('\n'))
-  const signatureHelpMessage = encodeURIComponent([
-    '*INTERCAPE PAYMENT HELP*',
-    '━━━━━━━━━━━━━━━━━━',
-    `*Product:* ${item.name}`,
-    `*Amount:* ${money(amountDue)}`,
-    `*Transaction signature entered:* ${signature || 'Unable to provide'}`,
-    `*Customer:* ${buyer?.name || ''}`,
-    `*WhatsApp:* ${buyer?.phone || ''}`,
-    `*Location:* ${buyer?.city || ''}, ${buyer?.province || ''}`,
-    '',
-    '_I need help checking my USDT payment on Solana._',
-    '━━━━━━━━━━━━━━━━━━',
-  ].join('\n'))
-  const usdtAmountHelpMessage = encodeURIComponent([
-    '*INTERCAPE FLEET · PRICE CHECK RECEIPT*',
-    '━━━━━━━━━━━━━━━━━━',
-    `*Product:* ${item.name}`,
-    `*Listed price:* ${money(amountDue)} ZAR`,
-    '*Network:* Solana',
-    '',
-    '_Please confirm the exact USDT amount to send before I pay._',
-    '━━━━━━━━━━━━━━━━━━',
-  ].join('\n'))
-
   return <div className="sale-checkout-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
     <section ref={checkoutDialogRef} className="sale-checkout-dialog" role="dialog" aria-modal="true" aria-labelledby="sale-checkout-title">
-      <button className="sale-checkout-close" type="button" onClick={onClose} aria-label="Close purchase flow"><X size={20} /></button>
-      <div className="sale-checkout-heading"><span>INTERCAPE FLEET · {step === 'details' ? 'PURCHASE DETAILS' : step === 'payment' ? 'SECURE PAYMENT' : step === 'receipt' ? 'PAYMENT RECEIPT' : step === 'complete' ? 'RECEIPT FORMAT CHECK' : 'PAYMENT REFERENCE'}</span><h2 id="sale-checkout-title">{step === 'complete' ? 'Thank you!' : item.name}</h2><p>{step === 'details' ? 'Add your contact and fulfilment details. Continue to payment or send an enquiry to our team.' : step === 'payment' ? 'Use these details to pay with USDT on Solana. Confirm the exact USDT amount with sales before sending.' : step === 'receipt' ? 'Enter the transaction signature from your wallet to continue.' : 'Your signature has the expected format. The transaction still needs team verification.'}</p></div>
-      <div className="sale-progress" role="progressbar" aria-label="Purchase progress" aria-valuemin="1" aria-valuemax="4" aria-valuenow={step === 'details' ? 1 : step === 'payment' ? 2 : step === 'receipt' ? 3 : 4}>
-        <div className="sale-progress-track"><span style={{ width: step === 'details' ? '25%' : step === 'payment' ? '50%' : step === 'receipt' ? '75%' : '100%' }} /></div>
-        <div className="sale-progress-labels"><span className={step === 'details' ? 'active' : 'done'}>Your details</span><span className={step === 'payment' ? 'active' : step === 'receipt' || step === 'complete' ? 'done' : ''}>Payment</span><span className={step === 'receipt' ? 'active' : step === 'complete' ? 'done' : ''}>Receipt</span><span className={step === 'complete' ? 'done' : ''}>Verification</span></div>
-      </div>
-
-      {step === 'details' && <form className="sale-checkout-form" onSubmit={continueToPayment}>
-        <div className="sale-product-summary"><img src={item.images?.[0]} alt="" /><div><strong>{item.price}</strong><span>{item.availability}</span></div></div>
+      <button className="sale-checkout-close" type="button" onClick={onClose} aria-label="Close enquiry"><X size={20} /></button>
+      <div className="sale-checkout-heading"><span>INTERCAPE FLEET · ENQUIRY</span><h2 id="sale-checkout-title">{item.name}</h2><p>Share your details with our sales team. They will confirm availability, payment options and the next steps.</p></div>
+      <form className="sale-checkout-form" onSubmit={submitEnquiry}>
+        <div className="sale-product-summary"><img src={item.images?.[0]} alt="" /><div><strong>{amount}</strong><span>{item.availability}</span></div></div>
         <div className="sale-form-grid">
           <label>Full name<input name="name" autoComplete="name" required /></label>
           <label>Email address<input name="email" type="email" autoComplete="email" required /></label>
-          <label>Mobile / WhatsApp number<input name="phone" type="tel" autoComplete="tel" inputMode="tel" placeholder="+27 00 000 0000" required /></label>
-          <label>Urgent contact number<input name="urgentPhone" type="tel" autoComplete="tel" inputMode="tel" required /></label>
+          <label>Mobile number<input name="phone" type="tel" autoComplete="tel" inputMode="tel" required /></label>
         </div>
-        <fieldset className="sale-choice-group"><legend>How would you like to receive the item?</legend>
-          <label><input type="radio" name="fulfilment" value="delivery" checked={fulfilment === 'delivery'} onChange={() => { setFulfilment('delivery'); setDeposit(false) }} /> Arrange delivery</label>
-          <label><input type="radio" name="fulfilment" value="viewing" checked={fulfilment === 'viewing'} onChange={() => setFulfilment('viewing')} /> View in person</label>
+        <fieldset className="sale-choice-group"><legend>What do you need?</legend>
+          <label><input type="radio" name="fulfilment" value="delivery" checked={fulfilment === 'delivery'} onChange={() => setFulfilment('delivery')} /> Delivery information</label>
+          <label><input type="radio" name="fulfilment" value="viewing" checked={fulfilment === 'viewing'} onChange={() => setFulfilment('viewing')} /> Arrange a viewing</label>
         </fieldset>
         <div className="sale-form-grid">
           <label>Town or city<input name="city" autoComplete="address-level2" required /></label>
           <label>Province<select name="province" defaultValue="" required><option value="" disabled>Select province</option>{['Eastern Cape', 'Free State', 'Gauteng', 'KwaZulu-Natal', 'Limpopo', 'Mpumalanga', 'Northern Cape', 'North West', 'Western Cape'].map((province) => <option key={province}>{province}</option>)}</select></label>
-          {fulfilment === 'delivery' ? <label className="sale-form-wide">Delivery address<input name="address" autoComplete="street-address" required placeholder="Street address, suburb and postal code" /></label>
-            : <label>Preferred viewing date<input name="viewingDate" type="date" min={today} required /></label>}
+          {fulfilment === 'delivery' ? <label className="sale-form-wide">Delivery address<input name="address" autoComplete="street-address" required /></label> : <label>Preferred viewing date<input name="viewingDate" type="date" min={today} required /></label>}
         </div>
-        {isCoach && fulfilment === 'viewing' && <fieldset className="sale-choice-group sale-payment-choice"><legend>Choose your payment amount</legend>
-          <label><input type="radio" name="salePayment" value="full" checked={!deposit} onChange={() => setDeposit(false)} /><span><strong>Pay in full</strong><small>{money(productPrice)}</small></span></label>
-          <label><input type="radio" name="salePayment" value="deposit" checked={deposit} onChange={() => setDeposit(true)} /><span><strong>50% viewing deposit</strong><small>{money(Math.ceil(productPrice / 2))} now · balance after viewing</small></span></label>
-        </fieldset>}
-        <label className="sale-compliance-check"><input type="checkbox" name="compliance" required /><span>I understand identity and proof-of-address checks, and any required ownership or sale documents, may be requested before the sale or delivery is completed.</span></label>
-        <button className="sale-checkout-primary" type="submit" disabled={!isKnownDate}>Continue to payment · {money(amountDue)} <ChevronRight size={18} /></button>
-        <button className="sale-checkout-whatsapp" type="button" onClick={(event) => sendWhatsAppInquiry(event.currentTarget.form, event)}><MessageCircle size={17} /> Send an enquiry on WhatsApp</button>
-      </form>}
-
-      {step === 'payment' && <div className="sale-payment-step">
-        <button type="button" className="sale-checkout-back" onClick={() => setStep('details')}><ChevronLeft size={17} /> Edit purchase details</button>
-        <div className="sale-wallet"><WalletQr size={200} /><div><small>USDT ON SOLANA RECEIVING WALLET</small><code>{USDT_SOLANA_RECEIVING_ADDRESS}</code><button type="button" onClick={copyWallet}><Copy size={15} /> {copied ? 'Copied ✓' : 'Copy address'}</button></div></div>
-        <div className="sale-payment-summary"><span>{item.name}</span><strong>{money(amountDue)} <small>ZAR</small></strong><small>{deposit ? '50% viewing deposit · balance due after viewing' : 'Full payment'}</small></div>
-        <UsdtAmountQuote zarAmount={amountDue} quote={usdtQuote} />
-        {fulfilment === 'delivery' && <p className="sale-delivery-confirmation">Delivery requested to {buyer?.city}, {buyer?.province}. Final delivery timing and cost will be confirmed with you.</p>}
-        <div className="sale-crypto-facts"><span>Cryptocurrency <strong>USDT</strong></span><span>Network <strong>Solana</strong></span></div>
-        <p className="sale-crypto-warning">Send USDT only over the Solana network to this address. The USDT estimate is approximate; check the amount carefully before sending.</p>
-        <a className="sale-checkout-whatsapp sale-usdt-help" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${usdtAmountHelpMessage}`} onClick={(event) => startWhatsAppHandoff(event, { title: 'USDT amount confirmation', details: [['Product', item.name], ['Listed price', `${money(amountDue)} ZAR`], ['Estimated USDT', usdtQuote.status === 'ready' ? `~${usdtAmountForZar(amountDue, usdtQuote.rateZarPerUsdt)} USDT` : 'Ask sales to confirm'], ['Network', 'Solana']], message: usdtAmountHelpMessage })}><MessageCircle size={17} /> Confirm USDT amount with sales</a>
-        <div className="sale-payment-next-step"><span>After sending the payment</span><p>Return here and enter the transaction signature from your wallet. We’ll show the receipt step separately.</p></div>
-        <button className="sale-checkout-primary" type="button" onClick={continueToReceipt}>I’ve sent payment <ChevronRight size={18} /></button>
-      </div>}
-
-      {step === 'receipt' && <div className="sale-payment-step sale-receipt-step">
-        <button type="button" className="sale-checkout-back" onClick={() => setStep('payment')}><ChevronLeft size={17} /> Back to payment instructions</button>
-        <div className="sale-payment-summary"><span>Receipt for {item.name}</span><strong>{money(amountDue)} <small>ZAR</small></strong><small>USDT on Solana · {deposit ? '50% viewing deposit' : 'Full payment'}</small></div>
-        <UsdtAmountQuote zarAmount={amountDue} quote={usdtQuote} />
-        <form className="sale-receipt-form" onSubmit={submitReference}>
-          <label htmlFor="sale-receipt">Solana transaction signature</label>
-          <p className="sale-receipt-instructions">Open your wallet’s transaction history, choose this payment, and copy its transaction signature. Paste it below exactly as shown.</p>
-          <input id="sale-receipt" value={signature} onChange={(event) => { setSignature(event.target.value); setSignatureError('') }} autoComplete="off" spellCheck="false" placeholder="Paste transaction signature" required aria-invalid={Boolean(signatureError)} aria-describedby="sale-receipt-help" />
-          <small id="sale-receipt-help">Copy the signature directly from your wallet. Our team will confirm your payment before completing the sale.</small>
-          {signatureError && <span className="receipt-validation-error" role="alert">{signatureError}</span>}
-          <button className="sale-checkout-primary" type="submit">Continue <ChevronRight size={18} /></button>
-        </form>
-      </div>}
-
-      {step === 'complete' && <div className="sale-checkout-complete">
-        <div className="success-checkmark"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" /><path d="m18 33 9 9 20-21" /></svg></div>
-        <span className="success-eyebrow">SIGNATURE FORMAT ACCEPTED</span>
-        <h3>Congratulations, {buyer?.name || 'your receipt is ready'}</h3>
-        <p>We checked the signature format only; we have not verified the transaction on Solana. Send the receipt summary to our sales team so they can verify payment and contact you at <strong>{buyer?.phone}</strong>.</p>
-        <div className="sale-receipt-card"><span><b>Product</b><i>{item.name}</i></span><span><b>Amount</b><i>{money(amountDue)}</i></span><span><b>Transaction</b><i>{signature}</i></span></div>
-        <a className="sale-checkout-whatsapp" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${paymentWhatsAppMessage}`} onClick={(event) => startWhatsAppHandoff(event, { title: 'Payment verification receipt', details: [['Product', item.name], ['Paid', `${money(amountDue)} ZAR`], ['Payment', 'USDT on Solana'], ['Transaction signature', signature], ['Customer', buyer?.name || '']], message: paymentWhatsAppMessage })}><MessageCircle size={17} /> Send receipt to sales on WhatsApp</a>
-        <p className="sale-demo-warning">Your purchase and ticket are not confirmed until our team verifies the payment.</p>
-        <button className="sale-checkout-primary" type="button" onClick={onClose}>Done</button>
-      </div>}
-      {signatureRejected && <div className="sale-signature-rejected-backdrop" role="presentation">
-        <section className="sale-signature-rejected" role="alertdialog" aria-modal="true" aria-labelledby="sale-signature-rejected-title" aria-describedby="sale-signature-rejected-copy">
-          <div className="sale-rejection-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" /><path d="m22 22 20 20m0-20L22 42" /></svg></div>
-          <span>PAYMENT REFERENCE NOT ACCEPTED</span>
-          <h3 id="sale-signature-rejected-title">Check your transaction signature</h3>
-          <p id="sale-signature-rejected-copy">We couldn’t use that signature. Copy it directly from your wallet and try again, or contact our team for help.</p>
-          <button type="button" className="sale-checkout-primary" onClick={() => setSignatureRejected(false)}>Review signature</button>
-          <a className="sale-checkout-whatsapp" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${signatureHelpMessage}`} onClick={(event) => startWhatsAppHandoff(event, { title: 'Payment reference support', details: [['Product', item.name], ['Listed amount', `${money(amountDue)} ZAR`], ['Reference entered', signature || 'Not provided']], message: signatureHelpMessage })}><MessageCircle size={17} /> Get help on WhatsApp</a>
-        </section>
-      </div>}
+        <button className="sale-checkout-primary" type="submit"><MessageCircle size={17} /> Enquire about this listing</button>
+      </form>
+      {buyer && <p className="sale-checkout-note">Connecting you with the sales team…</p>}
     </section>
   </div>
 }
-
 function SaleItemsPreview({ onViewItem }) {
   return (
     <section className="home-sale">
@@ -913,11 +617,9 @@ function Home({ onSearch, onSaleItem, cities }) {
     <main className="home-page">
       <section className="search-hero">
         <div className="search-hero-curve" />
-        <h1>Intercape Bus Tickets</h1>
-        <p className="route-directory-link">Buy your bus tickets online for Intercape intercity bus services throughout Southern Africa.</p>
+        <h1>Plan your journey</h1>
         <SearchPanel onSearch={onSearch} cities={cities} />
         <p className="pricing-note">Intercape has a dynamic pricing model, so fares may change with demand and availability. Please refer to our <button type="button" onClick={() => setShowTerms(true)}>T&amp;Cs</button> for further information.</p>
-        <p className="route-directory-link"><a href="/routes/">Browse Intercape bus ticket destinations</a></p>
       </section>
       <SaleItemsPreview onViewItem={onSaleItem} />
       {showTerms && <TermsDialog onClose={() => setShowTerms(false)} />}
@@ -1323,7 +1025,7 @@ function Results({ search, onChangeSearch, onSelectDate, trips, dayStrip, routeE
       ? day.lowestFare
       : lowest
   ), null)
-  const whatsappMessage = [
+  const bookingEnquiryMessage = [
     `Hello, please help me book ${cityName(search.from)} to ${cityName(search.to)}.`,
     `Travel date: ${dateLabel} (${search.date})`,
     `Passengers: ${passengers}`,
@@ -1336,8 +1038,8 @@ function Results({ search, onChangeSearch, onSelectDate, trips, dayStrip, routeE
       return `• ${trip.departureTime} ${trip.departureCity} to ${trip.arrivalCity}; ${trip.routeDescription}; ${fareText}`
     }),
   ].join('\n')
-  const chatUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(whatsappMessage)}`
-  const routeHelpUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hello, I can’t load trips for ${cityName(search.from)} to ${cityName(search.to)} on ${search.date}. Please help me.`)}`
+  const chatUrl = `https://wa.me/${BOOKING_TEAM_NUMBER}?text=${encodeURIComponent(bookingEnquiryMessage)}`
+  const routeHelpUrl = `https://wa.me/${BOOKING_TEAM_NUMBER}?text=${encodeURIComponent(`Hello, I can’t load trips for ${cityName(search.from)} to ${cityName(search.to)} on ${search.date}. Please help me.`)}`
 
   return (
     <main className="results-page">
@@ -1383,7 +1085,7 @@ function Results({ search, onChangeSearch, onSelectDate, trips, dayStrip, routeE
         </div>
 
         <p className="sample-data-note">Timetable shown for your selected travel date.</p>
-        {routeError && <div className="route-error" role="alert"><span>Trips could not be loaded. Try again, or ask our team for help.</span><div><button type="button" onClick={onRetry} disabled={tripLoading}>{tripLoading ? 'Retrying…' : 'Try again'}</button><a href={routeHelpUrl} target="_blank" rel="noreferrer">WhatsApp help</a></div></div>}
+        {routeError && <div className="route-error" role="alert"><span>Trips could not be loaded. Try again, or ask our team for help.</span><div><button type="button" onClick={onRetry} disabled={tripLoading}>{tripLoading ? 'Retrying…' : 'Try again'}</button><a href={routeHelpUrl} target="_blank" rel="noreferrer">Contact booking team</a></div></div>}
         <div className="sort-row">
           <span>Sort departures by</span>
           {[['cheapest', 'Cheapest'], ['earliest', 'Earliest'], ['latest', 'Latest']].map(([value, label]) => (
@@ -1405,7 +1107,7 @@ function Results({ search, onChangeSearch, onSelectDate, trips, dayStrip, routeE
         <small>{passengers} Passenger{passengers === 1 ? '' : 's'}</small>
         <div className="footer-actions">
           <button type="button" className="book-button" onClick={onChangeSearch}>Change Search</button>
-          <a className="chat-button" href={chatUrl} target="_blank" rel="noreferrer">Chat <CircleUserRound size={20} /></a>
+          <a className="chat-button" href={chatUrl} target="_blank" rel="noreferrer">Enquire <CircleUserRound size={20} /></a>
         </div>
       </footer>
     </main>
@@ -1477,421 +1179,65 @@ function BasketSummary({ basket, onRemoveTrip, onChangePassengers, onAddTrip, on
 }
 
 function PassengerDetails({ basket, onBack }) {
-  const orderReferenceStorageKey = `${PAYMENT_ORDER_REFERENCE_KEY}.${(basket || []).map((item) => item.id).join('.')}`
-  const usdtQuote = useUsdtZarQuote()
-  const [paymentOrderReference] = useState(() => {
-    const savedReference = safeSessionRead(orderReferenceStorageKey, '')
-    if (savedReference) return savedReference
-    const newReference = createPaymentOrderReference()
-    safeSessionWrite(orderReferenceStorageKey, newReference)
-    return newReference
-  })
-  const [submitted, setSubmitted] = useState(false)
-  const [paymentStep, setPaymentStep] = useState(() => safeSessionRead(PAYMENT_STEP_KEY, false))
-  const [paymentLoading, setPaymentLoading] = useState(false)
-  const [paymentAmountConfirmed, setPaymentAmountConfirmed] = useState(false)
-  const [quoteClock, setQuoteClock] = useState(Date.now())
-  const [addressCopied, setAddressCopied] = useState(false)
-  const [addressCopyStatus, setAddressCopyStatus] = useState('')
-  const [transactionSignature, setTransactionSignature] = useState(() => safeSessionRead(PAYMENT_REFERENCE_KEY, ''))
-  const [paymentReferenceSubmitted, setPaymentReferenceSubmitted] = useState(() => safeSessionRead(PAYMENT_SUBMITTED_KEY, false))
-  const [confirmingPayment, setConfirmingPayment] = useState(false)
-  const [transactionSignatureError, setTransactionSignatureError] = useState('')
-  const [receiptEntryOpen, setReceiptEntryOpen] = useState(false)
-  const [transactionSignatureRejected, setTransactionSignatureRejected] = useState(false)
-  const passengerFormRef = useRef(null)
-  const savedPassengerForm = useRef(safeSessionRead(PASSENGER_DETAILS_KEY, {}))
-  const stepTimer = useRef(null)
-  const confirmationTimer = useRef(null)
-  useEffect(() => () => {
-    window.clearTimeout(stepTimer.current)
-    window.clearTimeout(confirmationTimer.current)
-  }, [])
-  useEffect(() => {
-    if (!paymentStep) return undefined
-    const scrollToPaymentTop = () => {
-      window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
-      document.documentElement.scrollTop = 0
-      document.body.scrollTop = 0
-    }
-    scrollToPaymentTop()
-    const frame = window.requestAnimationFrame(scrollToPaymentTop)
-    return () => window.cancelAnimationFrame(frame)
-  }, [paymentStep])
-  useEffect(() => {
-    safeSessionWrite(PAYMENT_STEP_KEY, paymentStep)
-  }, [paymentStep])
-  useEffect(() => {
-    if (!paymentStep || usdtQuote.status !== 'ready') return undefined
-    const interval = window.setInterval(() => setQuoteClock(Date.now()), 1000)
-    return () => window.clearInterval(interval)
-  }, [paymentStep, usdtQuote.status])
-  useEffect(() => {
-    safeSessionWrite(PAYMENT_REFERENCE_KEY, transactionSignature)
-  }, [transactionSignature])
-  useEffect(() => {
-    if (paymentStep || !passengerFormRef.current) return
-    const values = savedPassengerForm.current || {}
-    Array.from(passengerFormRef.current.elements).forEach((field) => {
-      if (!field.name || !(field.name in values)) return
-      if (field.type === 'radio') field.checked = values[field.name] === field.value
-      else if (field.type === 'checkbox') field.checked = Boolean(values[field.name])
-      else field.value = values[field.name] ?? ''
-    })
-  }, [paymentStep, basket])
+  const [processing, setProcessing] = useState(false)
   if (!basket?.length) return null
-  const tripPassengerCount = (item) => Math.max(1, Number(item.passengers) || 1)
-  const passengerCount = basket.reduce((sum, item) => sum + tripPassengerCount(item), 0)
-  const total = basket.reduce((sum, item) => sum + item.fareClass.price * tripPassengerCount(item), 0)
-  const exactUsdtAmount = usdtQuote.status === 'ready' ? usdtAmountForZar(total, usdtQuote.rateZarPerUsdt) : null
-  const quoteRemainingMs = usdtQuote.status === 'ready' ? Math.max(0, USDT_QUOTE_CACHE_MS - (quoteClock - usdtQuote.fetchedAt)) : 0
-  const quoteExpired = usdtQuote.status === 'ready' && quoteRemainingMs === 0
-  const quoteCountdown = `${String(Math.floor(quoteRemainingMs / 60000)).padStart(2, '0')}:${String(Math.floor((quoteRemainingMs % 60000) / 1000)).padStart(2, '0')}`
-  const paymentRequestUrl = exactUsdtAmount && !quoteExpired
-    ? `solana:${USDT_SOLANA_RECEIVING_ADDRESS}?amount=${exactUsdtAmount}&spl-token=${USDT_SOLANA_MINT}&reference=${paymentOrderReference}`
-    : ''
-  const shortPaymentOrderReference = `${paymentOrderReference.slice(0, 5)}…${paymentOrderReference.slice(-4)}`
-  const helpRouteSummary = basket.map((item, index) => `Trip ${index + 1}: ${item.trip.departureCity} to ${item.trip.arrivalCity}`).join('\n')
-  const paymentHelpMessage = encodeURIComponent(`*INTERCAPE · PAYMENT HELP*\nRoute: ${helpRouteSummary.replaceAll('\n', ' · ')}\nPassengers: ${passengerCount}\nReference: ${shortPaymentOrderReference}\nTotal: ${formatPaymentRand(total)} ZAR${exactUsdtAmount ? ` ≈ ${exactUsdtAmount} USDT` : ''}\nUSDT on Solana`)
-  const countries = [
-    ['+27', 'South Africa'], ['+267', 'Botswana'], ['+266', 'Lesotho'],
-    ['+258', 'Mozambique'], ['+264', 'Namibia'], ['+268', 'Eswatini'], ['+263', 'Zimbabwe'],
-  ]
-  const phoneField = (label, name, autoComplete) => (
-    <label className="passenger-field passenger-phone-field" key={name}>
-      <span>{label}</span>
-      <span className="passenger-phone-control">
-        <select aria-label={`${label} country code`} name={`${name}Country`} defaultValue="+27">
-          {countries.map(([code, country]) => <option value={code} key={code}>{code} - {country}</option>)}
-        </select>
-        <span className="phone-divider" aria-hidden="true" />
-        <input name={name} type="tel" autoComplete={autoComplete} inputMode="tel" placeholder="00 000 0000" required />
-      </span>
-    </label>
-  )
-  const copyPurchaser = (event, prefix) => {
-    const form = event.currentTarget.form
-    const values = ['purchaserFirstName', 'purchaserLastName', 'purchaserPhone', 'purchaserPhoneCountry']
-      .map((name) => form.elements.namedItem(name)?.value || '')
-    for (const [suffix, value] of [['FirstName', values[0]], ['LastName', values[1]], ['Phone', values[2]], ['PhoneCountry', values[3]]]) {
-      const field = form.elements.namedItem(`${prefix}${suffix}`)
-      if (field) field.value = value
-    }
-    savePassengerDetails({ currentTarget: form })
+  const passengerCount = basket.reduce((sum, item) => sum + Math.max(1, Number(item.passengers) || 1), 0)
+  const total = basket.reduce((sum, item) => sum + item.fareClass.price * Math.max(1, Number(item.passengers) || 1), 0)
+  const routeSummary = basket.map((item) => `${item.trip.departureCity} to ${item.trip.arrivalCity} · ${shortDate(item.trip.departureDate)} · ${item.passengers} passenger(s)`).join('\n')
+  const submitEnquiry = (event) => {
+    event.preventDefault()
+    setProcessing(true)
   }
-  const savePassengerDetails = (event) => {
-    const form = event.currentTarget
-    const values = {}
-    Array.from(form.elements).forEach((field) => {
-      if (!field.name) return
-      if (field.type === 'checkbox') values[field.name] = field.checked
-      else if (field.type === 'radio') {
-        if (field.checked || !(field.name in values)) values[field.name] = field.checked ? field.value : null
-      } else values[field.name] = field.value
+  const continueToTeam = (event) => {
+    const form = document.getElementById('passenger-enquiry-form')
+    const values = Object.fromEntries(new FormData(form).entries())
+    const message = [
+      '*INTERCAPE · SEAT ENQUIRY*',
+      `Trips:\n${routeSummary}`,
+      `Passengers: ${passengerCount}`,
+      `Displayed fare total: ${money(total)}`,
+      `Name: ${values.name}`,
+      `Mobile: ${values.phone}`,
+      `Email: ${values.email || 'Not provided'}`,
+      'Please confirm seat availability and accepted payment options.',
+    ].join('\n')
+    startBookingHandoff(event, {
+      title: 'Seat and payment enquiry',
+      details: [['Trips', routeSummary.replaceAll('\n', ' · ')], ['Passengers', String(passengerCount)], ['Displayed fare total', money(total)], ['Name', values.name], ['Mobile', values.phone]],
+      message: encodeURIComponent(message),
     })
-    savedPassengerForm.current = values
-    safeSessionWrite(PASSENGER_DETAILS_KEY, values)
-  }
-  const handleSubmit = (event) => {
-    event.preventDefault()
-    savePassengerDetails(event)
-    setSubmitted(true)
-    setPaymentLoading(true)
-    stepTimer.current = window.setTimeout(() => {
-      setPaymentLoading(false)
-      setPaymentStep(true)
-    }, 900)
   }
 
-  const returnToPassengerDetails = () => {
-    setPaymentStep(false)
-  }
-
-  const copyWalletAddress = async () => {
-    try {
-      await navigator.clipboard.writeText(USDT_SOLANA_RECEIVING_ADDRESS)
-      setAddressCopied(true)
-      setAddressCopyStatus('Wallet address copied to clipboard.')
-      window.setTimeout(() => setAddressCopied(false), 2200)
-    } catch {
-      setAddressCopied(false)
-      setAddressCopyStatus('Select the wallet address above and copy it.')
-    }
-  }
-
-  const submitPaymentReference = (event) => {
-    event.preventDefault()
-    if (!isSolanaSignature(transactionSignature)) {
-      setTransactionSignatureError('That signature could not be accepted. Copy it directly from your wallet and try again.')
-      setTransactionSignatureRejected(true)
-      return
-    }
-    setTransactionSignatureError('')
-    setConfirmingPayment(true)
-    confirmationTimer.current = window.setTimeout(() => {
-      setPaymentReferenceSubmitted(true)
-      setReceiptEntryOpen(false)
-      safeSessionWrite(PAYMENT_SUBMITTED_KEY, true)
-      setConfirmingPayment(false)
-    }, 1100)
-  }
-
-  const openReceiptEntry = () => {
-    setTransactionSignatureError('')
-    setTransactionSignatureRejected(false)
-    setReceiptEntryOpen(true)
-  }
-
-  const signatureHelpMessage = encodeURIComponent([
-    '*INTERCAPE · PAYMENT REFERENCE SUPPORT RECEIPT*',
-    '━━━━━━━━━━━━━━━━━━',
-    `*Route:* ${helpRouteSummary.replaceAll('\n', ' | ')}`,
-    `*Amount:* ${money(total)}`,
-    `*Transaction signature entered:* ${transactionSignature || 'Unable to provide'}`,
-    '',
-    '_I need help checking my USDT payment receipt on Solana._',
-    '━━━━━━━━━━━━━━━━━━',
-  ].join('\n'))
-
-  if (paymentStep) {
-    return (
-      <main className="passenger-details-page solana-payment-page">
-        <div className="passenger-details-shell">
-          <div className="payment-navigation-row">
-            <button type="button" className="passenger-back" onClick={returnToPassengerDetails}><ChevronLeft size={21} /><span>Back to passenger details</span></button>
-            <a className="payment-whatsapp-help" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${paymentHelpMessage}`} onClick={(event) => startWhatsAppHandoff(event, { title: 'Ticket payment support', details: [['Route', helpRouteSummary.replaceAll('\n', ' · ')], ['Fare total', `${formatPaymentRand(total)} ZAR`], ['Passengers', String(passengerCount)], ['Booking reference', shortPaymentOrderReference], ['Approximate USDT', exactUsdtAmount ? `${exactUsdtAmount} USDT` : 'Not available'], ['Payment method', 'USDT on Solana']], message: paymentHelpMessage })} aria-label="Get WhatsApp help paying for this ticket">
-              <MessageCircle size={19} /><span>Help with payment</span>
-            </a>
+  return <main className="passenger-details-page">
+    <div className="passenger-details-shell">
+      <button type="button" className="passenger-back" onClick={onBack}><ChevronLeft size={21} /><span>Back to basket</span></button>
+      <p className="passenger-booking-summary">{basket.length} trip{basket.length === 1 ? '' : 's'} · {passengerCount} passenger{passengerCount === 1 ? '' : 's'} · <strong>{money(total)}</strong></p>
+      <form className="passenger-details-form" id="passenger-enquiry-form" onSubmit={submitEnquiry}>
+        <section className="passenger-section" aria-labelledby="purchaser-heading">
+          <h2 className="passenger-section-heading" id="purchaser-heading">Your contact details</h2>
+          <div className="passenger-section-content passenger-fields-grid">
+            <label className="passenger-field"><span>Full name</span><input name="name" autoComplete="name" required /></label>
+            <label className="passenger-field"><span>Mobile number</span><input name="phone" type="tel" autoComplete="tel" required /></label>
+            <label className="passenger-field"><span>Email address (optional)</span><input name="email" type="email" autoComplete="email" /></label>
           </div>
-          <section className="solana-payment-card" aria-labelledby="solana-payment-title">
-            <div className="solana-payment-heading">
-              <img className="payment-provider-logo" src="/assets/ozow-logo.svg" alt="Ozow" />
-              <div><p>SECURE PAYMENT · USDT ON SOLANA</p><h1 id="solana-payment-title">Complete your payment</h1></div>
-            </div>
-            <div className="solana-order-summary" aria-label="Booking summary">
-              <span>{helpRouteSummary.replaceAll('\n', ' · ')}</span>
-              <span>{passengerCount} passenger{passengerCount === 1 ? '' : 's'} · Ref {shortPaymentOrderReference}</span>
-            </div>
-
-            <div className="solana-payment-total" aria-live="polite" aria-label={`Amount due ${formatPaymentRand(total)} South African rand${exactUsdtAmount ? `, approximately ${exactUsdtAmount} USDT` : ''}`}>
-              <span>AMOUNT DUE</span>
-              <strong>{formatPaymentRand(total)} <small>ZAR</small></strong>
-              <div className="payment-amount-conversion">
-                <UsdtAmountQuote zarAmount={total} quote={usdtQuote} />
-                {usdtQuote.status === 'ready' && <small className={quoteExpired ? 'payment-quote-expired' : 'payment-quote-expiry'} aria-live="polite">{quoteExpired ? 'Quote expired · reload for a fresh amount' : `Quote expires in ${quoteCountdown}`}</small>}
-              </div>
-            </div>
-
-            <div className="solana-wallet-block">
-              <figure className="solana-wallet-qr">
-                <WalletQr size={220} value={paymentRequestUrl} alt={`Solana Pay QR for ${exactUsdtAmount || 'USDT'} USDT payment`} />
-                <figcaption>Scan to fill in the USDT amount and wallet address</figcaption>
-              </figure>
-              <div className="solana-wallet-copy">
-                <span className="solana-eyebrow">USDT ON SOLANA RECEIVING ADDRESS</span>
-                <code className="solana-address-wrap" aria-label={`Wallet address ${USDT_SOLANA_RECEIVING_ADDRESS}`}><strong>{USDT_SOLANA_RECEIVING_ADDRESS.slice(0, 4)}</strong>{USDT_SOLANA_RECEIVING_ADDRESS.slice(4, -4)}<strong>{USDT_SOLANA_RECEIVING_ADDRESS.slice(-4)}</strong></code>
-                <button type="button" className="copy-wallet-button" onClick={copyWalletAddress}>
-                  <Copy size={16} /> {addressCopied ? 'Copied ✓' : 'Copy address'}
-                </button>
-                {addressCopyStatus && <span className="solana-copy-status" role="status">{addressCopyStatus}</span>}
-              </div>
-            </div>
-
-            <section className="solana-instructions" aria-labelledby="solana-instructions-title">
-              <h2 id="solana-instructions-title">Pay in 3 steps</h2>
-              <ol>
-                <li>Open a Solana wallet and choose USDT.</li>
-                <li>Scan the QR or copy the address, then send the amount shown.</li>
-                <li>Enter your transaction signature after sending.</li>
-              </ol>
-            </section>
-
-            <footer className="solana-receipt-footer">
-              <label className="payment-amount-confirmation"><input type="checkbox" checked={paymentAmountConfirmed} disabled={!exactUsdtAmount || quoteExpired} onChange={(event) => setPaymentAmountConfirmed(event.target.checked)} /> I’ve checked the amount above</label>
-              <button type="button" className="solana-receipt-button" onClick={openReceiptEntry} disabled={!paymentAmountConfirmed || !exactUsdtAmount || quoteExpired}>I have paid</button>
-            </footer>
-          </section>
-          <div className="solana-payment-method-footer" aria-label="USDT on Solana payment">
-            <span className="solana-token-mark" aria-hidden="true">₮</span>
-            <span>USDT <small>on Solana</small></span>
-          </div>
-        </div>
-        {receiptEntryOpen && !transactionSignatureRejected && !paymentReferenceSubmitted && <PaymentReceiptDialog
-          value={transactionSignature}
-          error={transactionSignatureError}
-          confirming={confirmingPayment}
-          onChange={(value) => { setTransactionSignature(value); setTransactionSignatureError('') }}
-          onClose={() => setReceiptEntryOpen(false)}
-          onSubmit={submitPaymentReference}
-        />}
-        {receiptEntryOpen && transactionSignatureRejected && <PaymentSignatureRejectedDialog
-          onReview={() => setTransactionSignatureRejected(false)}
-          helpUrl={`https://wa.me/${WHATSAPP_NUMBER}?text=${signatureHelpMessage}`}
-          onHelp={(event) => startWhatsAppHandoff(event, { title: 'Payment reference support', details: [['Route', helpRouteSummary.replaceAll('\n', ' · ')], ['Fare total', `${money(total)} ZAR`], ['Reference entered', transactionSignature || 'Not provided']], message: signatureHelpMessage })}
-        />}
-        {paymentReferenceSubmitted && <BookingConfirmationDialog onClose={() => { setPaymentReferenceSubmitted(false); safeSessionWrite(PAYMENT_SUBMITTED_KEY, false) }} routeSummary={helpRouteSummary} amount={money(total)} usdtQuote={usdtQuote} transactionSignature={transactionSignature} />}
-      </main>
-    )
-  }
-
-  return (
-    <main className="passenger-details-page">
-      <div className="passenger-details-shell">
-        <button type="button" className="passenger-back" onClick={onBack} aria-label="Back to trips"><ChevronLeft size={21} /><span>Passenger Details</span></button>
-        <p className="passenger-booking-summary">{basket.length} trip{basket.length === 1 ? '' : 's'} · {passengerCount} passenger fare{passengerCount === 1 ? '' : 's'} · <strong>{money(total)}</strong></p>
-
-        <form className="passenger-details-form" ref={passengerFormRef} onChange={savePassengerDetails} onSubmit={handleSubmit}>
-          <section className="passenger-section" aria-labelledby="purchaser-heading">
-            <h2 className="passenger-section-heading" id="purchaser-heading">Purchaser Information</h2>
-            <div className="passenger-section-content">
-              <div className="passenger-fields-grid">
-                <label className="passenger-field"><span>First Name</span><input name="purchaserFirstName" autoComplete="given-name" required /></label>
-                <label className="passenger-field"><span>Last Name</span><input name="purchaserLastName" autoComplete="family-name" required /></label>
-                <label className="passenger-field"><span>Email Address <small>(Optional)</small></span><input name="purchaserEmail" type="email" autoComplete="email" /></label>
-                {phoneField('Cellphone Number', 'purchaserPhone', 'tel-national')}
-              </div>
-            </div>
-          </section>
-
-          <section className="passenger-section" aria-labelledby="emergency-heading">
-            <h2 className="passenger-section-heading" id="emergency-heading">Emergency Contact</h2>
-            <div className="passenger-section-content">
-              <p className="passenger-field-hint">Emergency Contact Number <strong>(NOT one of the travellers)</strong></p>
-              <div className="passenger-fields-grid single-phone-field">
-                {phoneField('Contact Number', 'emergencyPhone', 'tel-national')}
-              </div>
-            </div>
-          </section>
-
-          {basket.map((item, tripIndex) => {
-            const basePassengerCount = Math.max(1, Number(item.passengers) || 1)
-            const tripCount = tripPassengerCount(item)
-            return <div className="passenger-trip-group" key={item.id}>
-            {Array.from({ length: tripCount }, (_, index) => {
-            const prefix = `passenger-${item.id}-${index + 1}`
-            return (
-                <section className="passenger-section passenger-trip-section" aria-labelledby={`passenger-heading-${tripIndex}-${index}`} key={prefix}>
-                <h2 className="passenger-section-heading passenger-trip-heading" id={`passenger-heading-${tripIndex}-${index}`}>
-                  <span>Passenger Information</span><span className="trip-number">Trip {tripIndex + 1}</span>
-                </h2>
-                <div className="passenger-route-strip">
-                  <strong>{item.trip.departureCity}<ChevronRight size={17} />{item.trip.arrivalCity}</strong>
-                  <span>{shortDate(item.trip.departureDate).replace(',', '')} {item.trip.departureDate.slice(0, 4)}</span>
-                </div>
-                <div className="passenger-section-content">
-                  <div className="passenger-subheading">
-                    <h3>Passenger {index + 1} Information</h3>
-                    <button className="copy-purchaser-button" type="button" onClick={(event) => copyPurchaser(event, prefix)}><Copy size={15} /> Copy from Purchaser?</button>
-                  </div>
-                  <div className="passenger-fields-grid">
-                    <label className="passenger-field"><span>Name</span><input name={`${prefix}FirstName`} autoComplete="given-name" required /></label>
-                    <label className="passenger-field"><span>Last Name</span><input name={`${prefix}LastName`} autoComplete="family-name" required /></label>
-                    {phoneField('Contact Number', `${prefix}Phone`, 'tel-national')}
-                    <label className="passenger-field"><span>Passenger Type</span>
-                      <select name={`${prefix}Type`} defaultValue={index >= basePassengerCount ? 'child' : 'adult'}>
-                        <option value="adult">Adult · full fare</option>
-                        <option value="child">Child under 12 · full fare</option>
-                      </select>
-                    </label>
-                  </div>
-                  {tripIndex === 0 && index === 0 && <p className="child-fare-note">Children travel on a paid passenger ticket. The same fare applies; no child discount is available.</p>}
-                  <fieldset className="baby-question">
-                    <legend>Travelling with a Baby on Lap?</legend>
-                    <div className="baby-options">
-                      <label><input type="radio" name={`${prefix}Baby`} value="yes" required /> Yes</label>
-                      <label><input type="radio" name={`${prefix}Baby`} value="no" /> No</label>
-                    </div>
-                    <p>Infant must be under 24 months old. Limited to one per passenger.</p>
-                  </fieldset>
-                </div>
-              </section>
-            )
-          })}
-          </div>
-          })}
-          {submitted && <p className="passenger-submit-message" role="status">Your passenger details are complete.</p>}
-          <footer className="passenger-fixed-footer">
-            <label className="passenger-terms"><input type="checkbox" name="acceptTerms" defaultChecked required /><span>I Accept the <a href="https://www.intercape.co.za/terms-and-conditions/" target="_blank" rel="noreferrer">Terms &amp; Conditions and Exclusion of Liability</a></span></label>
-            <button type="submit" className="passenger-payment-button" disabled={paymentLoading}>Select Payment Method</button>
-          </footer>
-        </form>
-      </div>
-      {paymentLoading && <div className="payment-loading-backdrop" role="status" aria-live="polite">
-        <div className="payment-loading-card"><span className="loading-dots"><i /><i /><i /></span><strong>Preparing your payment options</strong><span>Just a moment while we get things ready…</span></div>
-      </div>}
-    </main>
-  )
-}
-
-function PaymentReceiptDialog({ value, error, confirming, onChange, onClose, onSubmit }) {
-  useEffect(() => {
-    const onKeyDown = (event) => { if (event.key === 'Escape' && !confirming) onClose() }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onClose, confirming])
-
-  return <div className="payment-receipt-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !confirming) onClose() }}>
-    <section className="payment-receipt-dialog" role="dialog" aria-modal="true" aria-labelledby="payment-receipt-title">
-      <button className="payment-receipt-close" type="button" onClick={onClose} disabled={confirming} aria-label="Close receipt entry"><X size={20} /></button>
-      <span className="payment-receipt-eyebrow">PAYMENT RECEIPT · USDT ON SOLANA</span>
-      <h2 id="payment-receipt-title">Enter your transaction signature</h2>
-      <p>Copy the signature for this USDT payment from your wallet’s transaction history, then paste it below.</p>
-      <div className="payment-receipt-tip" id="payment-receipt-tip"><strong>Where to find it</strong><span>Open your wallet → History → select this payment → Copy transaction signature.</span></div>
-      <form className="payment-receipt-entry-form" onSubmit={onSubmit}>
-        <label htmlFor="solana-transaction-signature">Solana transaction signature</label>
-        <input id="solana-transaction-signature" type="text" autoComplete="off" autoCapitalize="none" spellCheck="false" placeholder="Paste the signature from your wallet" value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={Boolean(error)} aria-describedby="payment-receipt-tip" />
-        {error && <span className="receipt-validation-error" role="alert">{error}</span>}
-        <button type="submit" className="solana-receipt-button" disabled={confirming}>{confirming ? <><span className="button-spinner" aria-hidden="true" /> Checking signature…</> : <>Continue <ChevronRight size={18} /></>}</button>
+        </section>
+        <section className="passenger-section" aria-labelledby="trip-enquiry-heading">
+          <h2 className="passenger-section-heading" id="trip-enquiry-heading">Trip details</h2>
+          <div className="passenger-section-content">{basket.map((item, index) => <p className="passenger-route-strip" key={item.id}><strong>Trip {index + 1}: {item.trip.departureCity} to {item.trip.arrivalCity}</strong><span>{shortDate(item.trip.departureDate)} · {item.passengers} passenger(s) · {item.fareClass.name}</span></p>)}</div>
+        </section>
+        <footer className="passenger-fixed-footer"><p>Our booking team will confirm seat availability and explain the available payment options.</p><button type="submit" className="passenger-payment-button">Continue to payment enquiry</button></footer>
       </form>
-    </section>
-  </div>
+    </div>
+    {processing && <div className="payment-receipt-backdrop"><section className="payment-receipt-dialog" role="dialog" aria-modal="true" aria-labelledby="booking-enquiry-title">
+      <button className="payment-receipt-close" type="button" onClick={() => setProcessing(false)} aria-label="Close enquiry dialog"><X size={20} /></button>
+      <span className="payment-receipt-eyebrow">BOOKING ENQUIRY</span>
+      <h2 id="booking-enquiry-title">Connecting you with the booking team</h2>
+      <p>Your trip and contact details are ready. The team will confirm current seat availability and provide the next steps for payment.</p>
+      <div className="payment-receipt-tip"><strong>{passengerCount} passenger{passengerCount === 1 ? '' : 's'} · {money(total)}</strong><span>{routeSummary.replaceAll('\n', ' · ')}</span></div>
+      <button type="button" className="booking-enquiry-button" onClick={continueToTeam}><MessageCircle size={17} /> Enquire about a seat</button>
+    </section></div>}
+  </main>
 }
-
-function PaymentSignatureRejectedDialog({ onReview, helpUrl, onHelp }) {
-  useEffect(() => {
-    const onKeyDown = (event) => { if (event.key === 'Escape') onReview() }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onReview])
-
-  return <div className="payment-receipt-backdrop payment-signature-rejected-backdrop">
-    <section className="payment-signature-rejected" role="alertdialog" aria-modal="true" aria-labelledby="payment-signature-rejected-title" aria-describedby="payment-signature-rejected-copy">
-      <div className="sale-rejection-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" /><path d="m22 22 20 20m0-20L22 42" /></svg></div>
-      <span>RECEIPT SIGNATURE NOT ACCEPTED</span>
-      <h2 id="payment-signature-rejected-title">We couldn’t use that signature</h2>
-      <p id="payment-signature-rejected-copy">Copy the transaction signature directly from your wallet and try again. If you’re stuck, our team can help on WhatsApp.</p>
-      <button className="solana-receipt-button" type="button" onClick={onReview}>Review signature</button>
-      <a className="payment-signature-help-link" href={helpUrl} onClick={onHelp}><MessageCircle size={17} /> Need help? Contact us on WhatsApp</a>
-    </section>
-  </div>
-}
-
-function BookingConfirmationDialog({ onClose, routeSummary, amount, usdtQuote, transactionSignature }) {
-  const amountNumber = Number(String(amount).replace(/[^0-9.]/g, ''))
-  const approximateUsdt = usdtQuote.status === 'ready'
-    ? `~${usdtAmountForZar(amountNumber, usdtQuote.rateZarPerUsdt)} USDT`
-    : 'Rate unavailable; please confirm amount'
-  const receiptMessage = encodeURIComponent(`*INTERCAPE TICKET PAYMENT RECEIPT · USDT ON SOLANA*\n━━━━━━━━━━━━━━━━━━\n*Route:*\n${routeSummary}\n*Fare total:* ${amount} ZAR\n*Approximate USDT:* ${approximateUsdt}\n*Payment method:* USDT on Solana\n*Transaction signature:* ${transactionSignature}\n\n_Please verify this payment and confirm my booking._\n━━━━━━━━━━━━━━━━━━`)
-  useEffect(() => {
-    const onKeyDown = (event) => { if (event.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onClose])
-
-  return <div className="booking-success-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-    <section className="booking-success-dialog" role="dialog" aria-modal="true" aria-labelledby="booking-success-title">
-      <div className="success-confetti" aria-hidden="true">{Array.from({ length: 18 }, (_, index) => <i key={index} />)}</div>
-      <button className="booking-success-close" type="button" onClick={onClose} aria-label="Close confirmation"><X size={20} /></button>
-      <div className="success-checkmark"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" /><path d="m18 33 9 9 20-21" /></svg></div>
-      <span className="success-eyebrow">SIGNATURE FORMAT ACCEPTED</span>
-      <h2 id="booking-success-title">Congratulations!</h2>
-      <p className="success-intro">Your transaction signature has the expected format. Our team still needs to verify the payment on Solana before confirming your booking. After verification, your ticket will be sent to your WhatsApp.</p>
-      <a className="success-whatsapp-help" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${receiptMessage}`} onClick={(event) => startWhatsAppHandoff(event, { title: 'Ticket payment receipt', details: [['Route', routeSummary.replaceAll('\n', ' · ')], ['Fare total', `${amount} ZAR`], ['Approximate USDT', approximateUsdt], ['Network', 'Solana'], ['Transaction signature', transactionSignature]], message: receiptMessage })}><MessageCircle size={18} /> Send receipt to sales on WhatsApp</a>
-      <button className="success-done-button" type="button" onClick={onClose}>Done</button>
-    </section>
-  </div>
-}
-
 function tripDateLabel(value) {
   return new Intl.DateTimeFormat('en-ZA', { dateStyle: 'medium' }).format(new Date(`${value}T00:00:00`))
 }
@@ -1932,7 +1278,7 @@ function ContactPage() {
         <article className="contact-card call-centre">
           <h2>24-Hour Call Centre</h2>
           <a href="tel:+19139903930">+1 913 990 3930</a>
-          <a href={`https://wa.me/${WHATSAPP_NUMBER}`}>WhatsApp</a>
+          <a href={`https://wa.me/${BOOKING_TEAM_NUMBER}`}>Message the team</a>
         </article>
         <article className="contact-card mail-us">
           <h2>Mail us</h2>
@@ -2029,7 +1375,7 @@ function TicketsPage() {
           <button type="submit" className="account-primary-button" disabled={isLoading}>
             {isLoading ? <><LoaderCircle className="ticket-search-spinner" size={18} /> Finding your ticket…</> : <>Find my ticket <ChevronRight size={18} /></>}
           </button>
-          <p className="account-privacy-note">We’ll send your ticket to your WhatsApp shortly.</p>
+          <p className="account-privacy-note">We will send your ticket to your mobile number shortly.</p>
         </form>
         <aside className="ticket-help-card">
           <span className="ticket-help-icon"><Headset size={25} /></span>
@@ -2048,8 +1394,8 @@ function TicketsPage() {
           <div className="success-checkmark"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" /><path d="m18 33 9 9 20-21" /></svg></div>
           <span className="success-eyebrow">TICKET REQUEST COMPLETE</span>
           <h2 id="ticket-success-title">Congratulations!</h2>
-          <p className="success-intro">Your ticket will be sent to your WhatsApp shortly.</p>
-          <p className="success-demo-disclaimer">Demo preview: WhatsApp ticket delivery will be connected soon.</p>
+          <p className="success-intro">Your ticket will be sent to your mobile number shortly.</p>
+          <p className="success-demo-disclaimer">Demo preview: ticket delivery is not connected yet.</p>
           <button className="success-done-button" type="button" onClick={() => setShowConfirmation(false)}>Done</button>
         </section>
       </div>}
@@ -2128,17 +1474,17 @@ function ProfilePage() {
   )
 }
 
-function WhatsAppWidget() {
+function BookingContactWidget() {
   return (
-    <a className="whatsapp-widget" href={WHATSAPP_URL} target="_blank" rel="noreferrer" aria-label="Chat with Intercape on WhatsApp">
+    <a className="booking-contact-widget" href={BOOKING_TEAM_URL} target="_blank" rel="noreferrer" aria-label="Contact Intercape booking support">
       <MessageCircle size={25} />
-      <span>Chat with us on WhatsApp</span>
+      <span>Contact our booking team</span>
     </a>
   )
 }
 
 export default function App() {
-  const [whatsAppHandoff, setWhatsAppHandoff] = useState(null)
+  const [bookingHandoff, setBookingHandoff] = useState(null)
   const [screen, setScreen] = useState(() => {
     const params = new URLSearchParams(window.location.search)
     if (params.get('page') === 'for-sale') return 'fleet'
@@ -2153,7 +1499,7 @@ export default function App() {
   })
   const [fleetMenuOpen, setFleetMenuOpen] = useState(false)
   const pendingSearchScroll = useRef(false)
-  const whatsAppHandoffTimer = useRef(null)
+  const bookingHandoffTimer = useRef(null)
   const [search, setSearch] = useState({
     tripType: 'One Way',
     passengers: 1,
@@ -2179,10 +1525,6 @@ export default function App() {
     if (basket.length) safeSessionWrite(BOOKING_BASKET_KEY, basket)
     else {
       safeSessionRemove(BOOKING_BASKET_KEY)
-      safeSessionRemove(PASSENGER_DETAILS_KEY)
-      safeSessionRemove(PAYMENT_STEP_KEY)
-      safeSessionRemove(PAYMENT_REFERENCE_KEY)
-      safeSessionRemove(PAYMENT_SUBMITTED_KEY)
       safeSessionRemove(BOOKING_SCREEN_KEY)
     }
   }, [basket])
@@ -2202,18 +1544,18 @@ export default function App() {
   }, [loadTrips, search.from, search.to, search.date, sort])
 
   useEffect(() => {
-    const onWhatsAppHandoff = (event) => setWhatsAppHandoff(event.detail)
-    window.addEventListener(WHATSAPP_HANDOFF_EVENT, onWhatsAppHandoff)
-    return () => window.removeEventListener(WHATSAPP_HANDOFF_EVENT, onWhatsAppHandoff)
+    const onBookingHandoff = (event) => setBookingHandoff(event.detail)
+    window.addEventListener(BOOKING_HANDOFF_EVENT, onBookingHandoff)
+    return () => window.removeEventListener(BOOKING_HANDOFF_EVENT, onBookingHandoff)
   }, [])
 
   useEffect(() => {
-    if (!whatsAppHandoff) return undefined
-    whatsAppHandoffTimer.current = window.setTimeout(() => {
-      window.location.assign(`https://wa.me/${WHATSAPP_NUMBER}?text=${whatsAppHandoff.message}`)
+    if (!bookingHandoff) return undefined
+    bookingHandoffTimer.current = window.setTimeout(() => {
+      window.location.assign(`https://wa.me/${BOOKING_TEAM_NUMBER}?text=${bookingHandoff.message}`)
     }, 1800)
-    return () => window.clearTimeout(whatsAppHandoffTimer.current)
-  }, [whatsAppHandoff])
+    return () => window.clearTimeout(bookingHandoffTimer.current)
+  }, [bookingHandoff])
 
   useEffect(() => {
     if (screen === 'home' && pendingSearchScroll.current) {
@@ -2361,10 +1703,10 @@ export default function App() {
           </aside>
         </div>
       )}
-      {whatsAppHandoff && <WhatsAppHandoffDialog
-        handoff={whatsAppHandoff}
-        onCancel={() => setWhatsAppHandoff(null)}
-        onContinue={() => window.location.assign(`https://wa.me/${WHATSAPP_NUMBER}?text=${whatsAppHandoff.message}`)}
+      {bookingHandoff && <BookingHandoffDialog
+        handoff={bookingHandoff}
+        onCancel={() => setBookingHandoff(null)}
+        onContinue={() => window.location.assign(`https://wa.me/${BOOKING_TEAM_NUMBER}?text=${bookingHandoff.message}`)}
       />}
     </div>
   )
@@ -2376,7 +1718,7 @@ function BottomNav({ onBook, onTickets, onProfile, currentScreen }) {
       <button type="button" className={currentScreen === 'home' ? 'active' : ''} onClick={onBook}><Ticket size={20} /><span>Book Now</span></button>
       <button type="button" className={currentScreen === 'tickets' ? 'active' : ''} onClick={onTickets}><Ticket size={20} /><span>My Tickets</span></button>
       <button type="button" className={currentScreen === 'profile' ? 'active' : ''} onClick={onProfile}><UserRound size={20} /><span>Profile</span></button>
-      <a href={WHATSAPP_URL} target="_blank" rel="noreferrer"><MessageCircle size={20} /><span>Live Chat</span></a>
+      <a href={BOOKING_TEAM_URL} target="_blank" rel="noreferrer"><MessageCircle size={20} /><span>Booking help</span></a>
     </nav>
   )
 }

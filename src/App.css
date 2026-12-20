@@ -1339,13 +1339,7 @@
   width: 136%;
   height: 236px;
   border-radius: 0 0 50% 50% / 0 0 44% 44%;
-  background-color: #ff9a54;
-  background-image:
-    linear-gradient(rgba(255, 154, 84, .48), rgba(250, 118, 32, .48)),
-    url('/assets/intercape-fleet.png');
-  background-repeat: no-repeat;
-  background-position: center, center 70%;
-  background-size: 100% 100%, 88% auto;
+  background: linear-gradient(135deg, #ff9a54 0%, #fa7620 58%, #ed6b13 100%);
 }
 
 .search-hero h1 {
@@ -2570,7 +2564,7 @@
   to { transform: rotate(360deg); }
 }
 
-.whatsapp-widget {
+.booking-contact-widget {
   position: static;
   width: fit-content;
   min-height: 52px;
@@ -2600,13 +2594,13 @@
   font-weight: 650;
 }
 
-.partner-support .whatsapp-widget {
+.partner-support .booking-contact-widget {
   min-height: 44px;
   padding: 0 15px;
   font-size: 12px;
 }
 
-.whatsapp-widget:hover {
+.booking-contact-widget:hover {
   box-shadow: 0 12px 30px rgba(24, 126, 74, .34);
   transform: translateY(-2px);
 }
@@ -5132,11 +5126,11 @@ select:focus-visible {
   background: #d85e0e;
 }
 
-.solana-payment-page {
+.booking-payment-page {
   padding-bottom: 54px;
 }
 
-.solana-payment-card {
+.booking-payment-card {
   overflow: hidden;
   margin: 20px auto 28px;
   padding: 28px;
@@ -5146,14 +5140,14 @@ select:focus-visible {
   box-shadow: 0 6px 24px rgb(38 28 48 / 6%);
 }
 
-.solana-payment-heading {
+.booking-payment-heading {
   display: flex;
   align-items: center;
   gap: 15px;
   margin-bottom: 24px;
 }
 
-.solana-token-mark {
+.booking-token-mark {
   display: grid;
   width: 54px;
   height: 54px;
@@ -5167,12 +5161,12 @@ select:focus-visible {
 }
 
 .payment-provider-logo { width: 112px; height: auto; flex: 0 0 auto; object-fit: contain; }
-.solana-payment-method-footer { display: flex; align-items: center; justify-content: center; gap: 9px; margin: -14px auto 24px; color: #37313e; font-size: 13px; font-weight: 800; }
-.solana-payment-method-footer .solana-token-mark { width: 30px; height: 30px; border-radius: 9px; font-size: 22px; }
-.solana-payment-method-footer small { margin-left: 3px; color: #77717e; font-size: 11px; font-weight: 600; }
+.booking-payment-method-footer { display: flex; align-items: center; justify-content: center; gap: 9px; margin: -14px auto 24px; color: #37313e; font-size: 13px; font-weight: 800; }
+.booking-payment-method-footer .booking-token-mark { width: 30px; height: 30px; border-radius: 9px; font-size: 22px; }
+.booking-payment-method-footer small { margin-left: 3px; color: #77717e; font-size: 11px; font-weight: 600; }
 
-.solana-payment-heading p,
-.solana-eyebrow {
+.booking-payment-heading p,
+.booking-eyebrow {
   margin: 0 0 5px;
   color: #514b58;
   font-size: 12px;
@@ -5180,20 +5174,20 @@ select:focus-visible {
   letter-spacing: .1em;
 }
 
-.solana-payment-heading h1 {
+.booking-payment-heading h1 {
   margin: 0;
   color: #28232e;
   font-size: clamp(21px, 3vw, 29px);
   line-height: 1.2;
 }
 
-.solana-payment-intro {
+.booking-payment-intro {
   margin: 18px 0;
   color: #66616b;
   font-size: 15px;
 }
 
-.solana-payment-facts {
+.booking-payment-facts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   overflow: hidden;
@@ -5202,32 +5196,32 @@ select:focus-visible {
   background: #faf9fc;
 }
 
-.solana-payment-facts > div {
+.booking-payment-facts > div {
   display: grid;
   gap: 6px;
   padding: 15px 17px;
 }
 
-.solana-payment-facts > div + div {
+.booking-payment-facts > div + div {
   border-left: 1px solid #eae6ed;
 }
 
-.solana-payment-facts span {
+.booking-payment-facts span {
   color: #77717e;
   font-size: 12px;
 }
 
-.solana-payment-facts strong {
+.booking-payment-facts strong {
   color: #2f2936;
   font-size: 15px;
 }
 
-.solana-payment-facts small {
+.booking-payment-facts small {
   color: #77717e;
   font-size: 11px;
 }
 
-.solana-amount-note {
+.booking-amount-note {
   margin-top: 14px;
   padding: 12px 14px;
   border: 1px solid #f0dcaa;
@@ -5238,7 +5232,7 @@ select:focus-visible {
   line-height: 1.5;
 }
 
-.solana-wallet-block {
+.booking-wallet-block {
   display: grid;
   grid-template-columns: 230px minmax(0, 1fr);
   align-items: center;
@@ -5248,17 +5242,17 @@ select:focus-visible {
   border: 0;
   border-radius: 0;
 }
-.solana-order-summary { display: grid; gap: 6px; padding: 0 0 18px; border-bottom: 1px solid #ebe7ee; color: #37323d; font-size: 14px; line-height: 1.45; }
-.solana-order-summary span + span { color: #514b58; font-size: 13px; }
+.booking-order-summary { display: grid; gap: 6px; padding: 0 0 18px; border-bottom: 1px solid #ebe7ee; color: #37323d; font-size: 14px; line-height: 1.45; }
+.booking-order-summary span + span { color: #514b58; font-size: 13px; }
 
-.solana-wallet-copy {
+.booking-wallet-copy {
   display: grid;
   justify-items: start;
   gap: 10px;
   min-width: 0;
 }
 
-.solana-wallet-copy code {
+.booking-wallet-copy code {
   display: block;
   width: 100%;
   overflow-wrap: anywhere;
@@ -5271,8 +5265,8 @@ select:focus-visible {
   line-height: 1.5;
   user-select: all;
 }
-.solana-address-wrap { overflow-wrap: anywhere; word-break: break-word; }
-.solana-address-wrap strong { color: #17131d; font-weight: 900; }
+.booking-address-wrap { overflow-wrap: anywhere; word-break: break-word; }
+.booking-address-wrap strong { color: #17131d; font-weight: 900; }
 
 .copy-wallet-button {
   display: inline-flex;
@@ -5290,12 +5284,12 @@ select:focus-visible {
   cursor: pointer;
 }
 
-.solana-copy-status {
+.booking-copy-status {
   color: #6e6875;
   font-size: 12px;
 }
 
-.solana-wallet-qr {
+.booking-wallet-qr {
   display: grid;
   justify-items: center;
   gap: 8px;
@@ -5305,7 +5299,7 @@ select:focus-visible {
   text-align: center;
 }
 
-.solana-wallet-qr img {
+.booking-wallet-qr img {
   display: block;
   width: 210px;
   height: 210px;
@@ -5334,18 +5328,18 @@ select:focus-visible {
 .wallet-qr-error button:hover { background: #f4f1f5; }
 .wallet-qr-error small { line-height: 1.4; }
 
-.solana-instructions {
+.booking-instructions {
   margin-top: 24px;
   padding-top: 20px;
   border-top: 1px solid #ebe7ee;
 }
 
-.solana-instructions h2 {
+.booking-instructions h2 {
   margin: 0 0 12px;
   font-size: 17px;
 }
 
-.solana-instructions ol {
+.booking-instructions ol {
   display: grid;
   gap: 11px;
   margin: 0;
@@ -5355,10 +5349,10 @@ select:focus-visible {
   font-size: 14px;
   line-height: 1.55;
 }
-.solana-instructions li { display: grid; grid-template-columns: 28px 1fr; align-items: start; gap: 10px; }
-.solana-instructions li::before { content: counter(list-item); display: grid; width: 26px; height: 26px; place-items: center; border-radius: 50%; background: #e7f8f3; color: #087f6a; font-size: 13px; font-weight: 850; }
+.booking-instructions li { display: grid; grid-template-columns: 28px 1fr; align-items: start; gap: 10px; }
+.booking-instructions li::before { content: counter(list-item); display: grid; width: 26px; height: 26px; place-items: center; border-radius: 50%; background: #e7f8f3; color: #087f6a; font-size: 13px; font-weight: 850; }
 
-.solana-warning {
+.booking-warning {
   margin: 15px 0 0;
   padding: 12px 14px;
   border-left: 4px solid #df563f;
@@ -5369,7 +5363,7 @@ select:focus-visible {
   line-height: 1.5;
 }
 
-.solana-receipt-form {
+.booking-receipt-form {
   display: grid;
   gap: 9px;
   margin-top: 23px;
@@ -5377,18 +5371,18 @@ select:focus-visible {
   border-top: 1px solid #eeeaf0;
 }
 
-.solana-receipt-form > label {
+.booking-receipt-form > label {
   color: #39343e;
   font-size: 14px;
   font-weight: 750;
 }
 
-.solana-receipt-row {
+.booking-receipt-row {
   display: flex;
   gap: 10px;
 }
 
-.solana-receipt-row input {
+.booking-receipt-row input {
   min-width: 0;
   min-height: 48px;
   flex: 1;
@@ -5399,12 +5393,12 @@ select:focus-visible {
   font-size: 13px;
 }
 
-.solana-receipt-row input:focus {
+.booking-receipt-row input:focus {
   border-color: #6a54ca;
   outline: 3px solid rgb(106 84 202 / 15%);
 }
 
-.solana-receipt-button {
+.booking-enquiry-button {
   min-height: 48px;
   padding: 0 18px;
   border: 0;
@@ -5417,7 +5411,7 @@ select:focus-visible {
   cursor: pointer;
 }
 
-.solana-receipt-status {
+.booking-receipt-status {
   margin: 2px 0 0;
   color: #4f5d35;
   font-size: 12px;
@@ -5524,14 +5518,14 @@ select:focus-visible {
   letter-spacing: .06em;
 }
 
-.solana-demo-note {
+.booking-demo-note {
   margin: 1px 0 4px;
   color: #716b77;
   font-size: 11px;
   line-height: 1.5;
 }
 
-.solana-receipt-footer {
+.booking-receipt-footer {
   display: grid;
   align-items: stretch;
   gap: 12px;
@@ -5541,23 +5535,23 @@ select:focus-visible {
 }
 .payment-amount-confirmation { display: flex; align-items: center; gap: 9px; color: #37323d; font-size: 13px; font-weight: 650; }
 .payment-amount-confirmation input { width: 18px; height: 18px; accent-color: #087f6a; }
-.solana-receipt-footer .solana-receipt-button { width: 100%; min-height: 50px; }
-.solana-receipt-footer .solana-receipt-button:disabled { opacity: .55; cursor: not-allowed; }
+.booking-receipt-footer .booking-enquiry-button { width: 100%; min-height: 50px; }
+.booking-receipt-footer .booking-enquiry-button:disabled { opacity: .55; cursor: not-allowed; }
 
-.solana-receipt-footer > span {
+.booking-receipt-footer > span {
   display: none;
   color: #66616b;
   font-size: 12px;
 }
 
-.solana-receipt-footer > span strong {
+.booking-receipt-footer > span strong {
   display: block;
   margin-top: 2px;
   color: #2f2936;
   font-size: 16px;
 }
 
-.solana-receipt-button:disabled { opacity: .8; cursor: wait; }
+.booking-enquiry-button:disabled { opacity: .8; cursor: wait; }
 
 .button-spinner {
   display: inline-block;
@@ -5675,8 +5669,8 @@ select:focus-visible {
 .success-eyebrow { color: #21844b; font-size: 10px; font-weight: 850; letter-spacing: .13em; }
 .booking-success-dialog h2 { margin: 8px 0; color: #262d28; font-size: clamp(24px, 5vw, 30px); }
 .success-intro { max-width: 390px; margin: 0 auto 19px; color: #686e69; font-size: 13px; line-height: 1.55; }
-.success-whatsapp-help { width: 100%; min-height: 46px; margin: 0 0 10px; padding: 9px 13px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #18875c; border-radius: 999px; color: #14734d; font-size: 12px; font-weight: 750; text-decoration: none; }
-.success-whatsapp-help:hover { background: #effaf5; }
+.success-booking-help { width: 100%; min-height: 46px; margin: 0 0 10px; padding: 9px 13px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #18875c; border-radius: 999px; color: #14734d; font-size: 12px; font-weight: 750; text-decoration: none; }
+.success-booking-help:hover { background: #effaf5; }
 .success-ticket-list { display: grid; gap: 9px; max-height: 220px; overflow-y: auto; text-align: left; }
 .success-ticket { padding: 12px 14px; border: 1px solid #e6eee8; border-radius: 12px; background: #f8fcf9; }
 .success-ticket > span { display: block; margin-bottom: 8px; color: #68736b; font-size: 11px; }
@@ -5832,7 +5826,7 @@ select:focus-visible {
 
 .receipt-validation-error a { color: inherit; text-decoration: underline; }
 
-.solana-signature-help {
+.booking-signature-help {
   color: #625c65;
   font-size: 12px;
   line-height: 1.5;
@@ -5916,7 +5910,7 @@ select:focus-visible {
 .sale-payment-choice > label small { color: #716a69; font-size: 11px; }
 .sale-compliance-check { display: flex; align-items: flex-start; gap: 9px; margin: 15px 0 10px; color: #585151; font-size: 11px; line-height: 1.5; }
 .sale-compliance-check input { flex: 0 0 auto; margin-top: 2px; }
-.sale-checkout-note, .sale-crypto-warning, .sale-demo-warning { color: #766f6e; font-size: 10px; line-height: 1.5; }
+.sale-checkout-note, .sale-legacy-payment-warning, .sale-demo-warning { color: #766f6e; font-size: 10px; line-height: 1.5; }
 .sale-checkout-primary { width: 100%; min-height: 47px; margin-top: 10px; padding: 10px 16px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; background: var(--intercape-orange); color: #fff; font: inherit; font-size: 12px; font-weight: 850; cursor: pointer; }
 .sale-checkout-primary:disabled { opacity: .65; cursor: wait; }
 .sale-checkout-back { min-height: 36px; padding: 0; display: inline-flex; align-items: center; gap: 5px; border: 0; background: transparent; color: #625b5a; font: inherit; font-size: 11px; cursor: pointer; }
@@ -5925,20 +5919,20 @@ select:focus-visible {
 .sale-payment-summary > strong { color: var(--intercape-orange); font-size: 22px; }
 .sale-payment-summary > strong small { font-size: 10px; }
 .sale-payment-summary > small { color: #655e5d; font-size: 11px; }
-.usdt-conversion { margin: 3px 0 0; color: #16836f; font: 700 12px/1.3 Inter, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
-.usdt-conversion-shimmer { display: block; width: 76px; height: 12px; margin-top: 5px; border-radius: 999px; background: linear-gradient(90deg, #e8efec 20%, #f7faf8 45%, #e8efec 70%); background-size: 220% 100%; animation: usdt-shimmer 1.25s ease-in-out infinite; }
-@keyframes usdt-shimmer { to { background-position: -220% 0; } }
+.payment-quote-conversion { margin: 3px 0 0; color: #16836f; font: 700 12px/1.3 Inter, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
+.payment-quote-conversion-shimmer { display: block; width: 76px; height: 12px; margin-top: 5px; border-radius: 999px; background: linear-gradient(90deg, #e8efec 20%, #f7faf8 45%, #e8efec 70%); background-size: 220% 100%; animation: payment-quote-shimmer 1.25s ease-in-out infinite; }
+@keyframes payment-quote-shimmer { to { background-position: -220% 0; } }
 .sale-delivery-confirmation { margin: 10px 0; color: #625b5a; font-size: 11px; line-height: 1.5; }
-.sale-crypto-facts { display: flex; flex-wrap: wrap; gap: 20px; margin: 14px 0; color: #706969; font-size: 11px; }
-.sale-crypto-facts span { display: grid; gap: 4px; }
-.sale-crypto-facts strong { color: #302c2e; }
+.sale-legacy-payment-facts { display: flex; flex-wrap: wrap; gap: 20px; margin: 14px 0; color: #706969; font-size: 11px; }
+.sale-legacy-payment-facts span { display: grid; gap: 4px; }
+.sale-legacy-payment-facts strong { color: #302c2e; }
 .sale-wallet { display: grid; grid-template-columns: 200px minmax(0, 1fr); align-items: center; gap: 16px; padding: 13px; border: 1px solid #e9e4e1; border-radius: 13px; }
 .sale-wallet > div { min-width: 0; display: grid; gap: 8px; }
 .sale-wallet small { color: #8a807d; font-size: 9px; font-weight: 800; letter-spacing: .08em; }
 .sale-wallet code { overflow-wrap: anywhere; color: #373233; font-size: 11px; }
 .sale-wallet button { width: fit-content; min-height: 32px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid #e4d8d1; border-radius: 8px; background: #fff; color: #514b4b; font: inherit; font-size: 10px; font-weight: 750; cursor: pointer; }
 .sale-wallet > img { width: 200px; height: 200px; object-fit: contain; }
-.sale-crypto-warning { padding: 10px 12px; border-radius: 9px; background: #fff7e9; }
+.sale-legacy-payment-warning { padding: 10px 12px; border-radius: 9px; background: #fff7e9; }
 .sale-receipt-form { margin-top: 15px; display: grid; gap: 8px; }
 .sale-receipt-form > small { color: #786f6e; font-size: 10px; line-height: 1.5; }
 .sale-checkout-complete { padding-top: 18px; text-align: center; }
@@ -5976,8 +5970,8 @@ select:focus-visible {
 .sale-receipt-step .sale-payment-summary { margin-top: 15px; }
 .sale-receipt-form > label { font-size: 13px; }
 .sale-receipt-form > input { min-height: 50px; font-size: 13px; }
-.sale-checkout-whatsapp { width: 100%; min-height: 45px; margin-top: 9px; padding: 10px 15px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #168c63; border-radius: 999px; background: #fff; color: #13764f; font: inherit; font-size: 12px; font-weight: 800; text-align: center; text-decoration: none; cursor: pointer; }
-.sale-checkout-whatsapp:hover { background: #effaf5; }
+.sale-checkout-booking { width: 100%; min-height: 45px; margin-top: 9px; padding: 10px 15px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #168c63; border-radius: 999px; background: #fff; color: #13764f; font: inherit; font-size: 12px; font-weight: 800; text-align: center; text-decoration: none; cursor: pointer; }
+.sale-checkout-booking:hover { background: #effaf5; }
 .sale-receipt-card { margin: 14px 0; padding: 12px; display: grid; gap: 8px; border: 1px solid #eee8e3; border-radius: 12px; background: #fffaf6; text-align: left; }
 .sale-receipt-card span { display: flex; justify-content: space-between; gap: 12px; color: #6c6666; font-size: 11px; }
 .sale-receipt-card b { flex: 0 0 auto; color: #373233; }
@@ -6010,7 +6004,7 @@ select:focus-visible {
 .payment-receipt-entry-form > input:focus { outline: 3px solid rgb(247 122 38 / 18%); border-color: var(--intercape-orange); }
 .payment-receipt-entry-form > input[aria-invalid="true"] { border-color: #bd3430; }
 .payment-receipt-entry-form > small { color: #766f6e; font-size: 10px; line-height: 1.5; }
-.payment-receipt-entry-form .solana-receipt-button, .payment-signature-rejected .solana-receipt-button { width: 100%; min-height: 46px; margin-top: 6px; }
+.payment-receipt-entry-form .booking-enquiry-button, .payment-signature-rejected .booking-enquiry-button { width: 100%; min-height: 46px; margin-top: 6px; }
 .payment-signature-rejected-backdrop { z-index: 122; }
 .payment-signature-rejected { width: min(100%, 430px); text-align: center; animation: sale-rejection-pop .24s cubic-bezier(.2,.8,.2,1) both; }
 .payment-signature-rejected > span { padding: 0; color: #b42318; }
@@ -6038,8 +6032,8 @@ select:focus-visible {
 }
 
 @media (max-width: 640px) {
-  .solana-payment-page { padding-bottom: 122px; }
-  .solana-receipt-footer {
+  .booking-payment-page { padding-bottom: 122px; }
+  .booking-receipt-footer {
     position: fixed;
     z-index: 35;
     right: 0;
@@ -6052,8 +6046,8 @@ select:focus-visible {
     background: rgb(255 255 255 / 97%);
     box-shadow: 0 -5px 20px rgb(26 23 20 / 8%);
   }
-  .solana-receipt-footer > span { display: block; }
-  .solana-receipt-button { min-width: 150px; min-height: 48px; }
+  .booking-receipt-footer > span { display: block; }
+  .booking-enquiry-button { min-width: 150px; min-height: 48px; }
   .booking-success-dialog { padding: 27px 19px 20px; border-radius: 18px; }
   .success-ticket > div { align-items: flex-start; flex-direction: column; }
   .results-skeleton-card { gap: 14px; padding: 14px; }
@@ -6163,102 +6157,102 @@ select:focus-visible {
     font-size: 14px;
   }
 
-  .solana-payment-page {
+  .booking-payment-page {
     padding: 12px 12px 30px;
   }
 
-  .solana-payment-card {
+  .booking-payment-card {
     margin-top: 10px;
     padding: 18px 14px;
     border-radius: 13px;
   }
 
-  .solana-token-mark {
+  .booking-token-mark {
     width: 45px;
     height: 45px;
     border-radius: 13px;
     font-size: 32px;
   }
 
-  .solana-payment-facts {
+  .booking-payment-facts {
     grid-template-columns: 1fr;
   }
 
-  .solana-payment-facts > div {
+  .booking-payment-facts > div {
     gap: 4px;
     padding: 10px 12px;
   }
 
-  .solana-payment-facts > div + div {
+  .booking-payment-facts > div + div {
     border-top: 1px solid #eae6ed;
     border-left: 0;
   }
 
-  .solana-wallet-block {
+  .booking-wallet-block {
     grid-template-columns: 1fr;
     justify-items: stretch;
     gap: 18px;
     padding: 14px;
   }
 
-  .solana-wallet-qr img {
+  .booking-wallet-qr img {
     width: 185px;
     height: 185px;
   }
 
-  .solana-receipt-row {
+  .booking-receipt-row {
     flex-direction: column;
   }
 
-  .solana-receipt-button {
+  .booking-enquiry-button {
     width: 100%;
   }
 }
 
 @media (max-width: 390px) {
-  .solana-payment-page {
+  .booking-payment-page {
     padding-inline: 8px;
   }
 
-  .solana-payment-card {
+  .booking-payment-card {
     padding: 15px 11px;
   }
 
-  .solana-payment-heading {
+  .booking-payment-heading {
     align-items: flex-start;
     gap: 10px;
   }
 
-  .solana-payment-heading h1 {
+  .booking-payment-heading h1 {
     font-size: 20px;
   }
 
-  .solana-wallet-block {
+  .booking-wallet-block {
     padding: 11px;
   }
 
-  .solana-wallet-copy code {
+  .booking-wallet-copy code {
     padding: 10px;
     font-size: 11px;
   }
 
-  .solana-wallet-qr img {
+  .booking-wallet-qr img {
     width: min(100%, 165px);
     height: auto;
     aspect-ratio: 1;
   }
 
-  .solana-instructions ol {
+  .booking-instructions ol {
     padding-left: 19px;
     font-size: 12px;
   }
 
-  .solana-receipt-button {
+  .booking-enquiry-button {
     min-height: 46px;
   }
 }
 
-.solana-payment-total {
+.booking-payment-total {
   margin: 0 0 24px;
   padding: 18px 0 22px;
   display: grid;
@@ -6268,14 +6262,14 @@ select:focus-visible {
   background: #fff;
 }
 
-.solana-payment-total > span {
+.booking-payment-total > span {
   color: #514b58;
   font-size: 12px;
   font-weight: 850;
   letter-spacing: .12em;
 }
 
-.solana-payment-total > strong {
+.booking-payment-total > strong {
   color: #292330;
   font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
   font-size: clamp(34px, 7vw, 48px);
@@ -6284,9 +6278,9 @@ select:focus-visible {
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
-.solana-payment-total > strong small { color: #514b58; font-size: 13px; font-weight: 700; letter-spacing: 0; }
+.booking-payment-total > strong small { color: #514b58; font-size: 13px; font-weight: 700; letter-spacing: 0; }
 
-.solana-payment-total > small {
+.booking-payment-total > small {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -6297,7 +6291,7 @@ select:focus-visible {
   letter-spacing: .08em;
 }
 
-.solana-payment-total > small i {
+.booking-payment-total > small i {
   width: 4px;
   height: 4px;
   border-radius: 50%;
@@ -6305,20 +6299,20 @@ select:focus-visible {
 }
 
 .payment-amount-conversion { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; }
-.payment-amount-conversion .usdt-conversion { margin: 0; color: #087f6a; font-size: 18px; font-weight: 800; }
+.payment-amount-conversion .payment-quote-conversion { margin: 0; color: #087f6a; font-size: 18px; font-weight: 800; }
 .payment-quote-expiry, .payment-quote-expired { color: #595360; font-size: 12px; font-weight: 600; }
 .payment-quote-expired { color: #a32d2d; }
 
 @media (max-width: 640px) {
-  .solana-payment-page { padding-bottom: 30px !important; }
-  .solana-receipt-footer { position: static !important; inset: auto !important; padding: 18px 0 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
-  .solana-instructions ol { padding: 0 !important; font-size: 13px !important; }
-  .solana-wallet-block { padding: 0 !important; }
-  .payment-amount-conversion .usdt-conversion { font-size: 17px; }
+  .booking-payment-page { padding-bottom: 30px !important; }
+  .booking-receipt-footer { position: static !important; inset: auto !important; padding: 18px 0 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+  .booking-instructions ol { padding: 0 !important; font-size: 13px !important; }
+  .booking-wallet-block { padding: 0 !important; }
+  .payment-amount-conversion .payment-quote-conversion { font-size: 17px; }
 }
 
-.solana-wallet-block { margin-top: 0; }
-.solana-wallet-copy code {
+.booking-wallet-block { margin-top: 0; }
+.booking-wallet-copy code {
   font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
   font-size: 15px;
   font-weight: 650;
@@ -6336,19 +6330,19 @@ select:focus-visible {
 }
 
 @media (max-width: 640px) {
-  .solana-payment-page { padding-bottom: 116px; }
-  .solana-payment-card { margin-top: 5px; }
-  .solana-payment-total { margin: 15px 0 12px; padding: 14px 15px; }
-  .solana-payment-total > strong { font-size: clamp(34px, 10vw, 44px); }
-  .solana-wallet-block { margin-top: 0; }
-  .solana-wallet-copy code { font-size: 14px; }
-  .solana-instructions { margin-top: 18px; }
-  .solana-instructions ol { gap: 7px; }
+  .booking-payment-page { padding-bottom: 116px; }
+  .booking-payment-card { margin-top: 5px; }
+  .booking-payment-total { margin: 15px 0 12px; padding: 14px 15px; }
+  .booking-payment-total > strong { font-size: clamp(34px, 10vw, 44px); }
+  .booking-wallet-block { margin-top: 0; }
+  .booking-wallet-copy code { font-size: 14px; }
+  .booking-instructions { margin-top: 18px; }
+  .booking-instructions ol { gap: 7px; }
 }
 
 @media (max-width: 390px) {
-  .solana-payment-total { padding: 13px; }
-  .solana-wallet-copy code { font-size: 13px; }
+  .booking-payment-total { padding: 13px; }
+  .booking-wallet-copy code { font-size: 13px; }
 }
 
 @media (max-width: 700px) {
@@ -6794,7 +6788,7 @@ select:focus-visible {
   margin-bottom: 5px;
 }
 
-.payment-whatsapp-help {
+.payment-booking-help {
   min-height: 42px;
   padding: 8px 14px;
   display: inline-flex;
@@ -6812,8 +6806,8 @@ select:focus-visible {
   transition: background .16s ease, border-color .16s ease, transform .16s ease;
 }
 
-.payment-whatsapp-help:hover,
-.payment-whatsapp-help:focus-visible {
+.payment-booking-help:hover,
+.payment-booking-help:focus-visible {
   border-color: #93d0a9;
   background: #e2f5e9;
   transform: translateY(-1px);
@@ -6823,11 +6817,11 @@ select:focus-visible {
   .payment-navigation-row { gap: 6px; }
   .payment-navigation-row .passenger-back { gap: 4px; font-size: 16px; }
   .payment-navigation-row .passenger-back svg { width: 18px; }
-  .payment-whatsapp-help { min-height: 39px; padding-inline: 10px; gap: 5px; font-size: 10px; }
-  .payment-whatsapp-help svg { width: 16px; }
+  .payment-booking-help { min-height: 39px; padding-inline: 10px; gap: 5px; font-size: 10px; }
+  .payment-booking-help svg { width: 16px; }
 }
 
-.whatsapp-handoff-backdrop {
+.booking-handoff-backdrop {
   position: fixed;
   z-index: 300;
   inset: 0;
@@ -6837,7 +6831,7 @@ select:focus-visible {
   background: rgb(17 24 39 / 64%);
   backdrop-filter: blur(5px);
 }
-.whatsapp-handoff-dialog {
+.booking-handoff-dialog {
   width: min(100%, 460px);
   max-height: min(88dvh, 720px);
   overflow: auto;
@@ -6848,27 +6842,27 @@ select:focus-visible {
   box-shadow: 0 26px 90px rgb(10 20 30 / 32%);
   animation: card-rise .24s ease-out both;
 }
-.whatsapp-handoff-brand { color: #138565; font-size: 10px; font-weight: 900; letter-spacing: .13em; }
-.whatsapp-handoff-dialog h2 { margin: 8px 0 16px; color: #202b2b; font-size: clamp(20px, 5vw, 25px); }
-.whatsapp-handoff-receipt { overflow: hidden; border: 1px solid #dce9e4; border-radius: 13px; background: #f8fcfa; }
-.whatsapp-handoff-receipt > div { display: grid; grid-template-columns: minmax(95px, .75fr) minmax(0, 1.25fr); gap: 12px; padding: 11px 13px; }
-.whatsapp-handoff-receipt > div + div { border-top: 1px dashed #d4e2dc; }
-.whatsapp-handoff-receipt span { color: #67746f; font-size: 11px; }
-.whatsapp-handoff-receipt strong { color: #273b35; font-size: 11px; text-align: right; overflow-wrap: anywhere; }
-.whatsapp-handoff-status { display: flex; align-items: flex-start; gap: 9px; margin-top: 17px; color: #087e68; font-size: 12px; font-weight: 800; line-height: 1.45; }
-.whatsapp-handoff-status svg { flex: 0 0 auto; animation: whatsapp-handoff-spin .9s linear infinite; }
-.whatsapp-handoff-dialog > p { margin: 10px 0 16px; color: #707875; font-size: 11px; line-height: 1.5; }
-.whatsapp-handoff-actions { display: grid; grid-template-columns: 1fr 1.2fr; gap: 9px; }
-.whatsapp-handoff-actions button { min-height: 43px; padding: 9px 12px; border: 1px solid #dce3df; border-radius: 999px; background: #fff; color: #535e59; font: inherit; font-size: 11px; font-weight: 800; cursor: pointer; }
-.whatsapp-handoff-actions button:last-child { border-color: #168b68; background: #138565; color: #fff; }
-.whatsapp-handoff-actions button:last-child:hover { background: #0d7258; }
-@keyframes whatsapp-handoff-spin { to { transform: rotate(360deg); } }
+.booking-handoff-brand { color: #138565; font-size: 10px; font-weight: 900; letter-spacing: .13em; }
+.booking-handoff-dialog h2 { margin: 8px 0 16px; color: #202b2b; font-size: clamp(20px, 5vw, 25px); }
+.booking-handoff-receipt { overflow: hidden; border: 1px solid #dce9e4; border-radius: 13px; background: #f8fcfa; }
+.booking-handoff-receipt > div { display: grid; grid-template-columns: minmax(95px, .75fr) minmax(0, 1.25fr); gap: 12px; padding: 11px 13px; }
+.booking-handoff-receipt > div + div { border-top: 1px dashed #d4e2dc; }
+.booking-handoff-receipt span { color: #67746f; font-size: 11px; }
+.booking-handoff-receipt strong { color: #273b35; font-size: 11px; text-align: right; overflow-wrap: anywhere; }
+.booking-handoff-status { display: flex; align-items: flex-start; gap: 9px; margin-top: 17px; color: #087e68; font-size: 12px; font-weight: 800; line-height: 1.45; }
+.booking-handoff-status svg { flex: 0 0 auto; animation: booking-handoff-spin .9s linear infinite; }
+.booking-handoff-dialog > p { margin: 10px 0 16px; color: #707875; font-size: 11px; line-height: 1.5; }
+.booking-handoff-actions { display: grid; grid-template-columns: 1fr 1.2fr; gap: 9px; }
+.booking-handoff-actions button { min-height: 43px; padding: 9px 12px; border: 1px solid #dce3df; border-radius: 999px; background: #fff; color: #535e59; font: inherit; font-size: 11px; font-weight: 800; cursor: pointer; }
+.booking-handoff-actions button:last-child { border-color: #168b68; background: #138565; color: #fff; }
+.booking-handoff-actions button:last-child:hover { background: #0d7258; }
+@keyframes booking-handoff-spin { to { transform: rotate(360deg); } }
 
 @media (max-width: 420px) {
-  .whatsapp-handoff-backdrop { padding: 12px; }
-  .whatsapp-handoff-dialog { padding: 19px 16px; border-radius: 16px; }
-  .whatsapp-handoff-receipt > div { padding: 10px; gap: 8px; }
-  .whatsapp-handoff-actions { grid-template-columns: 1fr; }
+  .booking-handoff-backdrop { padding: 12px; }
+  .booking-handoff-dialog { padding: 19px 16px; border-radius: 16px; }
+  .booking-handoff-receipt > div { padding: 10px; gap: 8px; }
+  .booking-handoff-actions { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 640px) {
