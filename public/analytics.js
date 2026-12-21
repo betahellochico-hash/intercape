@@ -1,4 +1,4 @@
-const POSTHOG_KEY = 'phc_wPJZScALrxh7jAVcH798oduJCRHpa3sTWuLXxfT9NnfW'
+const POSTHOG_KEY = 'phc_naJYhTgx6L2qZeSyo8iGVrHXJLho4L9Qg2Y9gwGyVnEW'
 const POSTHOG_HOST = 'https://us.i.posthog.com'
 const VISITOR_STORAGE_KEY = 'intercape_analytics_distinct_id'
 
@@ -18,7 +18,6 @@ function getVisitorId() {
 }
 
 function capturePageVisit() {
-  if (!POSTHOG_KEY) return
   const payload = {
     api_key: POSTHOG_KEY,
     event: 'page_view',

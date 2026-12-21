@@ -93,6 +93,7 @@ for (const pair of pairs) {
     <meta property="og:title" content="${escapeHtml(title)}">
     <meta property="og:description" content="${escapeHtml(description)}">
     <script type="application/ld+json">${JSON.stringify(breadcrumb).replaceAll('<', '\\u003c')}</script>
+    <script src="/analytics.js" defer></script>
     <style>
       :root { color-scheme: light; font-family: Arial, Helvetica, sans-serif; color: #292832; background: #f6f5f3; }
       * { box-sizing: border-box; }
@@ -151,6 +152,7 @@ const routeDirectoryHtml = `<!doctype html>
 <meta name="description" content="Browse Intercape bus routes by departure city and destination across Southern Africa.">
 <meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="${siteUrl}/routes/">
 <meta property="og:type" content="website"><meta property="og:url" content="${siteUrl}/routes/"><meta property="og:title" content="Intercape Bus Routes | Southern Africa"><meta property="og:description" content="Browse Intercape bus routes by departure city and destination across Southern Africa.">
+<script src="/analytics.js" defer></script>
 <style>:root{font-family:Arial,Helvetica,sans-serif;color:#292832;background:#f6f5f3}*{box-sizing:border-box}body{margin:0;line-height:1.5}a{color:#a9430b}header{padding:16px max(20px,calc((100% - 980px)/2));background:white;border-bottom:1px solid #e9e5e1}header a{color:#302d2e;font-weight:800;text-decoration:none}main{width:min(100% - 32px,980px);margin:auto;padding:44px 0 72px}h1{font-size:clamp(30px,5vw,44px);margin:8px 0}.intro{font-size:18px;color:#57545b;max-width:680px}.routes{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;margin-top:30px}.routes section{padding:18px;border:1px solid #e4ded8;border-radius:12px;background:white}.routes h2{margin:0 0 10px;font-size:18px}.routes ul{margin:0;padding-left:20px}.routes li{margin:7px 0}footer{margin-top:36px;padding-top:18px;border-top:1px solid #e4ded8}</style>
 </head><body><header><a href="/">Intercape</a></header><main><span>ROUTE DIRECTORY</span><h1>Bus routes across Southern Africa</h1><p class="intro">Choose a departure city to see the destinations and route details available from there.</p><a href="/">Search departures</a><div class="routes">${[...groupMap.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([origin, items])=>`<section><h2>From ${escapeHtml(origin)}</h2><ul>${items.map((item)=>`<li><a href="${item.url}">${escapeHtml(item.originName)} to ${escapeHtml(item.destinationName)} bus tickets</a></li>`).join('')}</ul></section>`).join('')}</div><footer><a href="/for-sale/">Trailers and canopies for sale</a> · <a href="/">Home</a></footer></main></body></html>`
 await mkdir(path.join(outputRoot, 'routes'), { recursive: true })
