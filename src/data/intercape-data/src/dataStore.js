@@ -94,6 +94,7 @@ export function loadCore() {
         operators: byId(routeData.operators),
         fares: byId(routeData.fares),
         routes: byId(routeData.routes),
+        fareCalendarOverrides: routeData.fareCalendarOverrides || {},
         pairs,
         destinationsFrom,
         gaps: byId(routeData.gaps.map((gap) => ({ ...gap, id: `${gap.originId}__${gap.destinationId}` }))),
@@ -188,12 +189,20 @@ export async function getDayStrip(originId, destinationId, startDate, days = 7) 
   const core = await loadCore()
   const pair = core.pairs.get(`${originId}__${destinationId}`)
   const generated = !pair || pair.lowestFare == null
+  const fareOverrides = core.fareCalendarOverrides[`${originId}__${destinationId}`] || {}
   const out = []
   for (let i = 0; i < days; i += 1) {
     const date = addDays(startDate, i)
     const referenceDate = pair ? getReferenceDate(pair, date) : null
     const day = pair?.dates[date] ?? pair?.dates[referenceDate]
-    out.push({ date, count: day?.count ?? (generated ? 1 : 0), lowestFare: day?.lowestFare ?? (generated ? estimateJourney(core, originId, destinationId)?.price ?? null : null) })
+    const fareOverride = fareOverrides[date]
+    out.push({
+      date,
+      count: day?.count ?? (Number.isFinite(fareOverride) || generated ? 1 : 0),
+      lowestFare: Number.isFinite(fareOverride)
+        ? fareOverride
+        : day?.lowestFare ?? (generated ? estimateJourney(core, originId, destinationId)?.price ?? null : null),
+    })
   }
   return out
 }

@@ -1,7 +1,7 @@
 {
   "schema": "trip-schedule/2",
-  "dataVersion": "festive-20261223",
-  "tripCount": 4420,
+  "dataVersion": "festive-20261223-schedules-v2",
+  "tripCount": 4428,
   "trips": [
     {
       "pairId": "kokstad__johannesburg",
@@ -84051,6 +84051,162 @@
           "arrivalStop": "Engen Garage, 19A Schmitsdriff Road (Awie Botha)"
         }
       ]
+    },
+    {
+      "pairId": "port-elizabeth__pretoria",
+      "originId": "port-elizabeth",
+      "destinationId": "pretoria",
+      "id": "port-elizabeth__pretoria__202612291330-0900__megaliner",
+      "routeId": "port-elizabeth-to-pretoria-via-queenstown-megaliner",
+      "departureAt": "2026-12-29T13:30",
+      "arrivalAt": "2026-12-30T09:00",
+      "durationMin": 1170,
+      "direct": true,
+      "status": "priced",
+      "routeType": "DIRECT ROUTE",
+      "routeDescription": "Port Elizabeth to Pretoria via Queenstown",
+      "asOf": "2026-12-23",
+      "fares": {
+        "fullFlexi": 1200,
+        "flexi": 1000,
+        "saver": 900
+      },
+      "lowestFare": 900
+    },
+    {
+      "pairId": "port-elizabeth__pretoria",
+      "originId": "port-elizabeth",
+      "destinationId": "pretoria",
+      "id": "port-elizabeth__pretoria__202612291330-0900__queenstown",
+      "routeId": "port-elizabeth-to-pretoria-via-queenstown",
+      "departureAt": "2026-12-29T13:30",
+      "arrivalAt": "2026-12-30T09:00",
+      "durationMin": 1170,
+      "direct": true,
+      "status": "priced",
+      "routeType": "DIRECT ROUTE",
+      "routeDescription": "Port Elizabeth to Pretoria via Queenstown",
+      "asOf": "2026-12-23",
+      "fares": {
+        "fullFlexi": 840,
+        "flexi": 740,
+        "saver": 680
+      },
+      "lowestFare": 680
+    },
+    {
+      "pairId": "port-elizabeth__pretoria",
+      "originId": "port-elizabeth",
+      "destinationId": "pretoria",
+      "id": "port-elizabeth__pretoria__202612291600-0955__mainliner",
+      "routeId": "port-elizabeth-to-pretoria-via-queenstown",
+      "departureAt": "2026-12-29T16:00",
+      "arrivalAt": "2026-12-30T09:55",
+      "durationMin": 1075,
+      "direct": true,
+      "status": "priced",
+      "routeType": "DIRECT ROUTE",
+      "asOf": "2026-12-23",
+      "fares": null,
+      "lowestFare": 640,
+      "fromPriceOnly": true
+    },
+    {
+      "pairId": "port-elizabeth__pretoria",
+      "originId": "port-elizabeth",
+      "destinationId": "pretoria",
+      "id": "port-elizabeth__pretoria__202612291600-1015__mainliner",
+      "routeId": "port-elizabeth-to-pretoria-via-queenstown",
+      "departureAt": "2026-12-29T16:00",
+      "arrivalAt": "2026-12-30T10:15",
+      "durationMin": 1095,
+      "direct": true,
+      "status": "priced",
+      "routeType": "DIRECT ROUTE",
+      "asOf": "2026-12-23",
+      "fares": null,
+      "lowestFare": 600,
+      "fromPriceOnly": true
+    },
+    {
+      "pairId": "port-elizabeth__pretoria",
+      "originId": "port-elizabeth",
+      "destinationId": "pretoria",
+      "id": "port-elizabeth__pretoria__202612291730-0930__bigsky",
+      "routeId": "port-elizabeth-to-pretoria-via-graaf-reinet-bigsky",
+      "departureAt": "2026-12-29T17:30",
+      "arrivalAt": "2026-12-30T09:30",
+      "durationMin": 960,
+      "direct": true,
+      "status": "priced",
+      "routeType": "DIRECT ROUTE",
+      "routeDescription": "Express Port Elizabeth to Pretoria via Graaf-Reinet",
+      "asOf": "2026-12-23",
+      "fares": {
+        "fullFlexi": 1320,
+        "flexi": 1220,
+        "saver": 1150
+      },
+      "lowestFare": 1150
+    },
+    {
+      "pairId": "port-elizabeth__pretoria",
+      "originId": "port-elizabeth",
+      "destinationId": "pretoria",
+      "id": "port-elizabeth__pretoria__202612291730-1115__sleepliner",
+      "routeId": "port-elizabeth-to-pretoria-via-queenstown-sleepliner",
+      "departureAt": "2026-12-29T17:30",
+      "arrivalAt": "2026-12-30T11:15",
+      "durationMin": 1065,
+      "direct": true,
+      "status": "priced",
+      "routeType": "DIRECT ROUTE",
+      "asOf": "2026-12-23",
+      "fares": null,
+      "lowestFare": 780,
+      "fromPriceOnly": true
+    },
+    {
+      "pairId": "johannesburg__cape-town",
+      "originId": "johannesburg",
+      "destinationId": "cape-town",
+      "id": "johannesburg__cape-town__202701060715-0925__pretoria-to-cape-town-via-upington",
+      "routeId": "pretoria-to-cape-town-via-upington",
+      "departureAt": "2027-01-06T07:15",
+      "arrivalAt": "2027-01-07T09:25",
+      "durationMin": 1570,
+      "direct": true,
+      "status": "priced",
+      "routeType": "DIRECT ROUTE",
+      "routeDescription": "Pretoria to Cape Town via Upington",
+      "asOf": "2026-12-23",
+      "fares": {
+        "fullFlexi": 1750,
+        "flexi": 1550,
+        "saver": 1300
+      },
+      "lowestFare": 1300
+    },
+    {
+      "pairId": "johannesburg__cape-town",
+      "originId": "johannesburg",
+      "destinationId": "cape-town",
+      "id": "johannesburg__cape-town__202701061130-0720__pretoria-to-cape-town-via-bloemfontein",
+      "routeId": "pretoria-to-cape-town-via-bloemfontein",
+      "departureAt": "2027-01-06T11:30",
+      "arrivalAt": "2027-01-07T07:20",
+      "durationMin": 1190,
+      "direct": true,
+      "status": "priced",
+      "routeType": "DIRECT ROUTE",
+      "routeDescription": "Pretoria to Cape Town via Bloemfontein",
+      "asOf": "2026-12-23",
+      "fares": {
+        "fullFlexi": 1400,
+        "flexi": 1300,
+        "saver": 1200
+      },
+      "lowestFare": 1200
     }
   ]
 }

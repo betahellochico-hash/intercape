@@ -1,6 +1,6 @@
 {
   "schema": "route-catalog/2",
-  "dataVersion": "festive-20261223",
+  "dataVersion": "festive-20261223-schedules-v2",
   "generatedAt": "2026-12-23T00:00:00Z",
   "timezone": "Africa/Johannesburg",
   "currency": "ZAR",
@@ -2694,6 +2694,12 @@
       "name": "Intercape",
       "group": "Intercape",
       "logo": "/assets/intercape-logo.png"
+    },
+    {
+      "id": "megaliner",
+      "name": "Megaliner",
+      "group": "Intercape",
+      "logo": ""
     }
   ],
   "fares": [
@@ -21385,6 +21391,51 @@
           }
         }
       }
+    },
+    {
+      "id": "port-elizabeth-to-pretoria-via-queenstown-megaliner",
+      "name": "Port Elizabeth to Pretoria via Queenstown",
+      "lineName": "Port Elizabeth to Pretoria via Queenstown",
+      "serviceTier": "standard",
+      "lineOrigin": "Port Elizabeth",
+      "lineDestination": "Pretoria",
+      "via": [
+        "Queenstown"
+      ],
+      "operatorId": "megaliner",
+      "operatorSource": "provided",
+      "fareProfilesByPair": {},
+      "durationProfilesByPair": {}
+    },
+    {
+      "id": "port-elizabeth-to-pretoria-via-queenstown-sleepliner",
+      "name": "Port Elizabeth to Pretoria via Queenstown",
+      "lineName": "Port Elizabeth to Pretoria via Queenstown",
+      "serviceTier": "standard",
+      "lineOrigin": "Port Elizabeth",
+      "lineDestination": "Pretoria",
+      "via": [
+        "Queenstown"
+      ],
+      "operatorId": "mainliner-express",
+      "operatorSource": "provided",
+      "fareProfilesByPair": {},
+      "durationProfilesByPair": {}
+    },
+    {
+      "id": "port-elizabeth-to-pretoria-via-graaf-reinet-bigsky",
+      "name": "Express Port Elizabeth to Pretoria via Graaf-Reinet",
+      "lineName": "Express Port Elizabeth to Pretoria via Graaf-Reinet",
+      "serviceTier": "express",
+      "lineOrigin": "Port Elizabeth",
+      "lineDestination": "Pretoria",
+      "via": [
+        "Graaf-Reinet"
+      ],
+      "operatorId": "big-sky-intercity",
+      "operatorSource": "provided",
+      "fareProfilesByPair": {},
+      "durationProfilesByPair": {}
     }
   ],
   "gaps": [
@@ -21496,5 +21547,19 @@
         "2026-12-18"
       ]
     }
-  ]
+  ],
+  "fareCalendarOverrides": {
+    "port-elizabeth__pretoria": {
+      "2026-12-29": 600,
+      "2026-12-30": 600,
+      "2026-12-31": 740,
+      "2027-01-01": 780
+    },
+    "johannesburg__cape-town": {
+      "2027-01-06": 900,
+      "2027-01-07": 900,
+      "2027-01-08": 950,
+      "2027-01-09": 950
+    }
+  }
 }
