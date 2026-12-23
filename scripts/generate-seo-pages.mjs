@@ -3,7 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const dataRoot = path.join(root, 'src', 'data', 'intercape-data', 'public', 'data')
+const dataRoot = path.join(root, 'public', 'data')
 const outputRoot = path.join(root, 'public')
 const siteUrl = 'https://www.intercapebusticket.co.za'
 
@@ -15,20 +15,32 @@ const xmlEscape = (value) => escapeHtml(value)
 const money = (value) => `R ${new Intl.NumberFormat('en-ZA', { maximumFractionDigits: 0 }).format(value)}`
 const slugFor = (pair) => `${pair.originId}-to-${pair.destinationId}`
 
-const [citiesFile, routesFile, indexFile, manifest] = await Promise.all([
-  loadJson('cities.json'), loadJson('routes.json'), loadJson('search-index.json'), loadJson('manifest.json'),
+const [routesFile, schedule] = await Promise.all([
+  loadJson('routes.json'), loadJson('trips.json'),
 ])
-const cities = new Map(citiesFile.cities.map((city) => [city.id, city]))
+if (!routesFile.dataVersion || routesFile.dataVersion !== schedule.dataVersion) {
+  throw new Error('Route catalog and trip schedule versions do not match.')
+}
+const cities = new Map(routesFile.cities.map((city) => [city.id, city]))
 const routes = new Map(routesFile.routes.map((route) => [route.id, route]))
-const pairs = indexFile.pairs
-  .filter((pair) => pair.tripCount > 0 && pair.pricedTripCount > 0)
+const tripsByPair = new Map()
+for (const trip of schedule.trips) {
+  if (!tripsByPair.has(trip.pairId)) tripsByPair.set(trip.pairId, [])
+  tripsByPair.get(trip.pairId).push(trip)
+}
+const pairs = [...tripsByPair.entries()]
+  .map(([id, trips]) => {
+    const [originId, destinationId] = id.split('__')
+    return { id, originId, destinationId, trips }
+  })
+  .filter((pair) => pair.trips.some((trip) => trip.status === 'priced'))
   .sort((left, right) => {
     const leftOrigin = cities.get(left.originId)?.name || left.originId
     const rightOrigin = cities.get(right.originId)?.name || right.originId
     return leftOrigin.localeCompare(rightOrigin)
       || (cities.get(left.destinationId)?.name || left.destinationId).localeCompare(cities.get(right.destinationId)?.name || right.destinationId)
   })
-const lastmod = (manifest.generatedAt || new Date().toISOString()).slice(0, 10)
+const lastmod = (routesFile.generatedAt || new Date().toISOString()).slice(0, 10)
 const referenceDate = lastmod
 const routeUrls = []
 const directoryItems = []
@@ -45,15 +57,15 @@ for (const pair of pairs) {
   const url = `${siteUrl}/routes/${slug}/`
   const title = `Intercape Bus Tickets: ${routeName} | Book Online`
   const description = `Find Intercape bus tickets from ${originName} to ${destinationName}. Book bus tickets online and check available travel dates and departures.`
-  const tripFile = JSON.parse(await readFile(path.join(dataRoot, pair.file), 'utf8'))
-  const routesForPair = [...new Set(tripFile.trips.map((trip) => trip.routeId))]
+  const pairTrips = pair.trips
+  const routesForPair = [...new Set(pairTrips.map((trip) => trip.routeId))]
     .map((id) => routes.get(id))
     .filter(Boolean)
   const routeNames = [...new Set(routesForPair.map((route) => route.lineName))].slice(0, 8)
   const routeList = routeNames.length
     ? `<ul>${routeNames.map((name) => `<li>${escapeHtml(name)}</li>`).join('')}</ul>`
     : `<p>Use the journey search to check available services for your date.</p>`
-  const examples = tripFile.trips
+  const examples = pairTrips
     .filter((trip) => trip.status === 'priced' && trip.departureAt.slice(0, 10) >= referenceDate)
     .sort((a, b) => a.departureAt.localeCompare(b.departureAt))
     .slice(0, 4)
@@ -162,5 +174,5 @@ const fixedPages = ['/', '/routes/', '/for-sale/']
 const urls = [...fixedPages.map((pathname) => ({ url: `${siteUrl}${pathname}`, lastmod })), ...routeUrls]
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(({ url, lastmod: modified }) => `  <url><loc>${xmlEscape(url)}</loc><lastmod>${modified}</lastmod></url>`).join('\n')}\n</urlset>\n`
 await writeFile(path.join(outputRoot, 'sitemap.xml'), sitemap)
-await writeFile(path.join(outputRoot, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /data/\nAllow: /data/manifest.json\nAllow: /data/cities.json\nAllow: /data/stations.json\nAllow: /data/operators.json\nAllow: /data/fares.json\nAllow: /data/routes.json\nAllow: /data/search-index.json\nAllow: /data/gaps.json\nSitemap: ${siteUrl}/sitemap.xml\n`)
+await writeFile(path.join(outputRoot, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /data/\nAllow: /data/routes.json\nAllow: /data/trips.json\nSitemap: ${siteUrl}/sitemap.xml\n`)
 console.log(`Generated ${routeUrls.length} route pages and a sitemap with ${urls.length} URLs.`)

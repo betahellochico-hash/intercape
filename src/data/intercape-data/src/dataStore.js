@@ -1,18 +1,17 @@
 /*
  * dataStore.js — the ONLY place the app reads trip data from.
  *
- * Files live in /public/data (served as /data/...). Nothing is fetched until
- * it is needed, and everything is cached in memory:
+ * Search data lives in two files in /public/data (served as /data/...):
+ * routes.json contains the route catalog and search index; trips.json contains
+ * all dated schedules. Both are cached in memory after the first search.
  *
- *   loadCore()                       -> small reference files, loaded once
+ *   loadCore()                       -> catalog and schedule, loaded once
  *   searchCities(text)               -> city picker (matches aliases: "Gqeberha")
  *   getDestinations(originId)        -> cities you can travel to from origin
  *   getDayStrip(o, d, startDate, n)  -> [{ date, count, lowestFare }] for the date strip
  *   searchTrips({ originId, destinationId, date, sort })
  *                                    -> trips shaped for <TripCard trip={...} />
  *
- * Each origin->destination pair is its own file (/data/trips/<o>__<d>.json,
- * about 5-55 KB), so a search downloads one small file, never the whole set.
  */
 
 const BASE = '/data'
@@ -26,7 +25,6 @@ const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const TONES = { fullFlexi: 'purple', flexi: 'blue', saver: 'pink' }
 
 let corePromise = null
-const pairCache = new Map()
 
 async function getJson(path, version) {
   const url = `${BASE}/${path}${version ? `?v=${version}` : ''}`
@@ -39,23 +37,67 @@ async function getJson(path, version) {
 export function loadCore() {
   if (!corePromise) {
     corePromise = (async () => {
-      const manifest = await getJson('manifest.json')
-      const v = manifest.dataVersion // cache-busting: changes whenever the data changes
-      const [cities, stations, operators, fares, routes, searchIndex, gaps] = await Promise.all([
-        getJson('cities.json', v), getJson('stations.json', v), getJson('operators.json', v),
-        getJson('fares.json', v), getJson('routes.json', v), getJson('search-index.json', v), getJson('gaps.json', v),
-      ])
+      const routeData = await getJson('routes.json')
+      const schedule = await getJson('trips.json', routeData.dataVersion)
+      if (schedule.dataVersion !== routeData.dataVersion) {
+        throw new Error('Route catalog and trip schedule versions do not match.')
+      }
       const byId = (list) => new Map(list.map((x) => [x.id, x]))
+      const tripsByPair = new Map()
+      const pairStats = new Map()
+      for (const trip of schedule.trips) {
+        if (!tripsByPair.has(trip.pairId)) tripsByPair.set(trip.pairId, [])
+        tripsByPair.get(trip.pairId).push(trip)
+
+        let pair = pairStats.get(trip.pairId)
+        if (!pair) {
+          pair = {
+            id: trip.pairId,
+            originId: trip.originId,
+            destinationId: trip.destinationId,
+            tripCount: 0,
+            pricedTripCount: 0,
+            lowestFare: null,
+            durationMin: { min: Infinity, max: 0 },
+            routeIds: new Set(),
+            dates: {},
+          }
+          pairStats.set(trip.pairId, pair)
+        }
+        pair.tripCount += 1
+        pair.durationMin.min = Math.min(pair.durationMin.min, trip.durationMin)
+        pair.durationMin.max = Math.max(pair.durationMin.max, trip.durationMin)
+        pair.routeIds.add(trip.routeId)
+        const date = trip.departureAt.slice(0, 10)
+        const day = pair.dates[date] ||= { count: 0, lowestFare: null }
+        day.count += 1
+        if (trip.status === 'priced' && Number.isFinite(trip.lowestFare)) {
+          pair.pricedTripCount += 1
+          pair.lowestFare = pair.lowestFare == null ? trip.lowestFare : Math.min(pair.lowestFare, trip.lowestFare)
+          day.lowestFare = day.lowestFare == null ? trip.lowestFare : Math.min(day.lowestFare, trip.lowestFare)
+        }
+      }
+      const pairs = new Map()
+      const destinationsFrom = {}
+      for (const pair of pairStats.values()) {
+        pair.departureDates = Object.keys(pair.dates).sort()
+        pair.routeIds = [...pair.routeIds].sort()
+        if (!destinationsFrom[pair.originId]) destinationsFrom[pair.originId] = []
+        destinationsFrom[pair.originId].push(pair.destinationId)
+        pairs.set(pair.id, pair)
+      }
+      for (const destinations of Object.values(destinationsFrom)) destinations.sort()
+      const citiesWithTrips = new Set([...pairStats.values()].flatMap((pair) => [pair.originId, pair.destinationId]))
       return {
-        manifest,
-        cities: byId(cities.cities),
-        stations: byId(stations.stations),
-        operators: byId(operators.operators),
-        fares: byId(fares.fares),
-        routes: byId(routes.routes),
-        pairs: byId(searchIndex.pairs),
-        destinationsFrom: searchIndex.destinationsFrom,
-        gaps: byId(gaps.gaps.map((gap) => ({ ...gap, id: `${gap.originId}__${gap.destinationId}` }))),
+        cities: byId(routeData.cities.map((city) => ({ ...city, hasTrips: citiesWithTrips.has(city.id) }))),
+        stations: byId(routeData.stations),
+        operators: byId(routeData.operators),
+        fares: byId(routeData.fares),
+        routes: byId(routeData.routes),
+        pairs,
+        destinationsFrom,
+        gaps: byId(routeData.gaps.map((gap) => ({ ...gap, id: `${gap.originId}__${gap.destinationId}` }))),
+        tripsByPair,
       }
     })().catch((error) => { corePromise = null; throw error })
   }
@@ -133,10 +175,12 @@ async function loadPair(originId, destinationId) {
   const core = await loadCore()
   const pair = core.pairs.get(`${originId}__${destinationId}`)
   if (!pair) return null
-  if (!pairCache.has(pair.id)) {
-    pairCache.set(pair.id, getJson(pair.file, core.manifest.dataVersion))
+  return {
+    ...pair,
+    departureStationId: core.cities.get(pair.originId)?.stationId,
+    arrivalStationId: core.cities.get(pair.destinationId)?.stationId,
+    trips: core.tripsByPair.get(pair.id) || [],
   }
-  return pairCache.get(pair.id)
 }
 
 /** Lowest fare per day for the date strip. Days with no trips get null. */
@@ -397,22 +441,26 @@ export function toCardTrip(trip, pairFile, core) {
     departureDayLabel: dayLabel(depDate),   // 'Tue'
     arrivalDayLabel: dayLabel(arrDate),
     routeType: trip.routeType || (trip.direct ? 'DIRECT ROUTE' : 'INDIRECT ROUTE'),
-    routeDescription: route.lineName,       // "Pretoria to Durban via Ermelo"
+    routeDescription: trip.routeDescription || route.lineName,
     coach: operator.name,                   // drives which logo the card shows
     duration: `${h}h ${m}m`,
     available: priced,
     estimated: false,
     availabilityLabel: priced ? '' : trip.status === 'sold_out' ? 'Sold Out' : 'No fares available',
-    price: priced ? (FROM_PRICE === 'fullFlexi' ? trip.fares.fullFlexi : trip.lowestFare) : null,
-    fareClasses: priced
+    price: priced ? (FROM_PRICE === 'fullFlexi' && Number.isFinite(trip.fares?.fullFlexi) ? trip.fares.fullFlexi : trip.lowestFare) : null,
+    fareClasses: priced && !trip.fromPriceOnly
       ? ['fullFlexi', 'flexi', 'saver'].map((id) => ({
           id,
           name: core.fares.get(id).label,
           tone: TONES[id],
           price: trip.fares[id],
-        }))
+        })).filter((fareClass) => Number.isFinite(fareClass.price))
       : [],
-    legs: [],          // not in the source data
+    legs: (trip.legs || []).map((leg) => ({
+      ...leg,
+      departureDayLabel: dayLabel(leg.departureDate),
+      arrivalDayLabel: dayLabel(leg.arrivalDate),
+    })),
     busFeatures: [],   // not in the source data: "Bus Features" stays hidden until filled
   }
 }
