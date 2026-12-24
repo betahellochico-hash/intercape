@@ -196,12 +196,13 @@ export async function getDayStrip(originId, destinationId, startDate, days = 7) 
     const referenceDate = pair ? getReferenceDate(pair, date) : null
     const day = pair?.dates[date] ?? pair?.dates[referenceDate]
     const fareOverride = fareOverrides[date]
+    const baseFare = Number.isFinite(fareOverride)
+      ? fareOverride
+      : day?.lowestFare ?? (generated ? estimateJourney(core, originId, destinationId)?.price ?? null : null)
     out.push({
       date,
       count: day?.count ?? (Number.isFinite(fareOverride) || generated ? 1 : 0),
-      lowestFare: Number.isFinite(fareOverride)
-        ? fareOverride
-        : day?.lowestFare ?? (generated ? estimateJourney(core, originId, destinationId)?.price ?? null : null),
+      lowestFare: Number.isFinite(baseFare) ? dateFare(baseFare, originId, destinationId, date) : null,
     })
   }
   return out
@@ -216,14 +217,14 @@ export async function searchTrips({ originId, destinationId, date, sort = 'earli
   const availableDates = new Set(file.trips.map((trip) => trip.departureAt.slice(0, 10)))
   const referenceDate = exactTrips.length
     ? date
-    : getReferenceDate(core.pairs.get(file.pairId), date, availableDates)
+    : getReferenceDate(core.pairs.get(file.id), date, availableDates)
   const trips = file.trips
     .filter((trip) => trip.departureAt.startsWith(referenceDate))
-    .map((trip) => toCardTrip(
+    .map((trip) => applyDateFare(toCardTrip(
       referenceDate === date ? trip : shiftTripToDate(trip, date),
       file,
       core,
-    ))
+    ), originId, destinationId, date))
   const pricedTrips = trips.filter((trip) => trip.available)
   if (!pricedTrips.length) return trips.length ? trips : generatedJourney(core, originId, destinationId, date)
   const by = {
@@ -242,7 +243,8 @@ function generatedJourney(core, originId, destinationId, date) {
   if (!origin || !destination || originId === destinationId) return []
   const path = findRoutePath(core, origin, destination)
   const route = path[0]?.route || [...core.routes.values()][0]
-  const price = Math.max(180, roundUpToTen(path.reduce((sum, segment) => sum + segment.price, 0)))
+  const basePrice = Math.max(180, roundUpToTen(path.reduce((sum, segment) => sum + segment.price, 0)))
+  const price = dateFare(basePrice, originId, destinationId, date)
   const durationMin = Math.max(90, path.reduce((sum, segment) => sum + segment.durationMin, 0))
   const depClock = '08:00'
   const departure = new Date(`${date}T${depClock}:00`)
@@ -276,6 +278,33 @@ function estimateJourney(core, originId, destinationId) {
 
 function roundUpToTen(value) {
   return Math.ceil(value / 10) * 10
+}
+
+// Stable date-based demo pricing: each route cycles through seven fare levels,
+// so adjacent days differ while refreshes and the selected trip stay consistent.
+function dateFare(baseFare, originId, destinationId, date) {
+  if (!Number.isFinite(baseFare)) return null
+  const routeKey = `${originId}__${destinationId}`
+  let routeOffset = 0
+  for (const character of routeKey) routeOffset = (routeOffset * 31 + character.charCodeAt(0)) >>> 0
+  const day = Math.floor(Date.parse(`${date}T00:00:00Z`) / 86400000)
+  const level = ((day + routeOffset) % 7 + 7) % 7
+  const factors = [0.9, 0.94, 0.98, 1, 1.04, 1.08, 1.12]
+  return Math.max(180, roundUpToTen(baseFare * factors[level]))
+}
+
+function applyDateFare(trip, originId, destinationId, date) {
+  if (!Number.isFinite(trip.price)) return trip
+  const adjustedPrice = dateFare(trip.price, originId, destinationId, date)
+  const scale = adjustedPrice / trip.price
+  return {
+    ...trip,
+    price: adjustedPrice,
+    fareClasses: trip.fareClasses.map((fare) => ({
+      ...fare,
+      price: roundUpToTen(fare.price * scale),
+    })),
+  }
 }
 
 // Estimates use the upper end of recorded fare ranges as a safety margin.
@@ -450,7 +479,7 @@ export function toCardTrip(trip, pairFile, core) {
     departureDayLabel: dayLabel(depDate),   // 'Tue'
     arrivalDayLabel: dayLabel(arrDate),
     routeType: trip.routeType || (trip.direct ? 'DIRECT ROUTE' : 'INDIRECT ROUTE'),
-    routeDescription: trip.routeDescription || route.lineName,
+    routeDescription: trip.routeDescription || describeRouteSegment(route, from, to, core),
     coach: operator.name,                   // drives which logo the card shows
     duration: `${h}h ${m}m`,
     available: priced,
@@ -472,6 +501,27 @@ export function toCardTrip(trip, pairFile, core) {
     })),
     busFeatures: [],   // not in the source data: "Bus Features" stays hidden until filled
   }
+}
+
+function describeRouteSegment(route, from, to, core) {
+  const cityIdForName = (name) => {
+    const q = normalise(name || '')
+    for (const city of core.cities.values()) {
+      if ([city.name, ...(city.aliases || [])].some((candidate) => normalise(candidate) === q)) return city.id
+    }
+    return null
+  }
+  const stops = [route.lineOrigin, ...(route.via || []), route.lineDestination].map(cityIdForName)
+  const start = stops.indexOf(from.id)
+  const end = stops.indexOf(to.id)
+  if (start < 0 || end < 0 || start === end) return `${from.name} to ${to.name}`
+  const segment = start < end
+    ? stops.slice(start, end + 1)
+    : stops.slice(end, start + 1).reverse()
+  const via = segment.slice(1, -1).map((id) => core.cities.get(id)?.name).filter(Boolean)
+  return via.length
+    ? `${from.name} to ${to.name} via ${via.join(', ')}`
+    : `${from.name} to ${to.name}`
 }
 
 // ---- date helpers (plain strings, no timezone surprises) -------------------

@@ -1,7 +1,7 @@
 {
   "schema": "trip-schedule/2",
-  "dataVersion": "festive-20261223-schedules-v2",
-  "tripCount": 4428,
+  "dataVersion": "festive-20261223-kimberley-return-v4",
+  "tripCount": 4429,
   "trips": [
     {
       "pairId": "kokstad__johannesburg",
@@ -83924,127 +83924,43 @@
       "asOf": "2026-12-18"
     },
     {
-      "pairId": "kimberley__cape-town",
-      "originId": "kimberley",
-      "destinationId": "cape-town",
-      "id": "kimberley__cape-town__202612311035-0925__via-upington",
-      "routeId": "pretoria-to-cape-town-via-upington",
-      "routeDescription": "Kimberley to Cape Town via Upington (Change bus at Upington)",
-      "departureAt": "2026-12-31T10:35",
-      "arrivalAt": "2027-01-01T09:25",
-      "durationMin": 1370,
-      "direct": false,
-      "routeType": "2-LEGGED TRIP",
-      "status": "priced",
-      "fares": {
-        "fullFlexi": 1430,
-        "flexi": 1280,
-        "saver": 1120
-      },
-      "lowestFare": 1120,
-      "asOf": "2026-12-23",
-      "legs": [
-        {
-          "from": "Kimberley",
-          "to": "Upington",
-          "departureDate": "2026-12-31",
-          "departureTime": "10:35",
-          "arrivalDate": "2026-12-31",
-          "arrivalTime": "17:05",
-          "coach": "Megaliner"
-        },
-        {
-          "from": "Upington",
-          "to": "Cape Town",
-          "departureDate": "2026-12-31",
-          "departureTime": "19:45",
-          "arrivalDate": "2027-01-01",
-          "arrivalTime": "09:25",
-          "coach": "Megaliner",
-          "departureStop": "Intercape Office, Lutz Street"
-        }
-      ]
-    },
-    {
-      "pairId": "kimberley__cape-town",
-      "originId": "kimberley",
-      "destinationId": "cape-town",
-      "id": "kimberley__cape-town__202701011035-0925__via-upington",
-      "routeId": "pretoria-to-cape-town-via-upington",
-      "routeDescription": "Kimberley to Cape Town via Upington (Change bus at Upington)",
-      "departureAt": "2027-01-01T10:35",
-      "arrivalAt": "2027-01-02T09:25",
-      "durationMin": 1370,
-      "direct": false,
-      "routeType": "2-LEGGED TRIP",
-      "status": "priced",
-      "fares": {
-        "fullFlexi": 1680,
-        "flexi": 1500,
-        "saver": 1340
-      },
-      "lowestFare": 1340,
-      "asOf": "2026-12-23",
-      "legs": [
-        {
-          "from": "Kimberley",
-          "to": "Upington",
-          "departureDate": "2027-01-01",
-          "departureTime": "10:35",
-          "arrivalDate": "2027-01-01",
-          "arrivalTime": "17:05",
-          "coach": "Megaliner"
-        },
-        {
-          "from": "Upington",
-          "to": "Cape Town",
-          "departureDate": "2027-01-01",
-          "departureTime": "19:45",
-          "arrivalDate": "2027-01-02",
-          "arrivalTime": "09:25",
-          "coach": "Megaliner",
-          "departureStop": "Intercape Office, Lutz Street"
-        }
-      ]
-    },
-    {
       "pairId": "cape-town__upington",
       "originId": "cape-town",
       "destinationId": "upington",
-      "id": "cape-town__upington__202701031600-1015__via-kimberley",
+      "id": "cape-town__upington__202612261600-1015__via-kimberley",
       "routeId": "cape-town-to-upington-via-kimberley",
-      "routeDescription": "Cape Town to Upington via Kimberley (change bus in Kimberley)",
-      "departureAt": "2027-01-03T16:00",
-      "arrivalAt": "2027-01-04T10:15",
+      "routeDescription": "Cape Town to Upington via Kimberley (change bus in KIM)",
+      "departureAt": "2026-12-26T16:00",
+      "arrivalAt": "2026-12-27T10:15",
       "durationMin": 1095,
       "direct": false,
       "routeType": "2-LEGGED TRIP",
       "status": "priced",
       "fares": {
-        "fullFlexi": 3650,
-        "flexi": 3450,
-        "saver": 3250
+        "fullFlexi": 1920,
+        "flexi": 1740,
+        "saver": 1600
       },
-      "lowestFare": 3250,
+      "lowestFare": 1600,
       "asOf": "2026-12-23",
       "legs": [
         {
           "from": "Cape Town",
           "to": "Kimberley CBD",
-          "departureDate": "2027-01-03",
+          "departureDate": "2026-12-26",
           "departureTime": "16:00",
-          "arrivalDate": "2027-01-04",
+          "arrivalDate": "2026-12-27",
           "arrivalTime": "06:05",
           "coach": "Sleepliner",
           "departureStop": "Unit 2 Intercape Office, Old Marine Drive (Cape Town Station)",
           "arrivalStop": "Tourist Centre, Bultfontein Road (Civic Centre)"
         },
         {
-          "from": "Kimberley",
+          "from": "Kimberley CBD",
           "to": "Upington",
-          "departureDate": "2027-01-04",
+          "departureDate": "2026-12-27",
           "departureTime": "10:05",
-          "arrivalDate": "2027-01-04",
+          "arrivalDate": "2026-12-27",
           "arrivalTime": "10:15",
           "coach": "Megaliner",
           "departureStop": "Tourist Centre, Bultfontein Road (Civic Centre)",
@@ -84165,6 +84081,135 @@
       "fares": null,
       "lowestFare": 780,
       "fromPriceOnly": true
+    },
+    {
+      "pairId": "kimberley__cape-town",
+      "originId": "kimberley",
+      "destinationId": "cape-town",
+      "id": "kimberley__cape-town__202612311035-0925__via-upington",
+      "routeId": "pretoria-to-cape-town-via-upington",
+      "routeDescription": "Kimberley to Cape Town via Upington (Change bus at Upington)",
+      "departureAt": "2026-12-31T10:35",
+      "arrivalAt": "2027-01-01T09:25",
+      "durationMin": 1370,
+      "direct": false,
+      "routeType": "2-LEGGED TRIP",
+      "status": "priced",
+      "fares": {
+        "fullFlexi": 1430,
+        "flexi": 1280,
+        "saver": 1120
+      },
+      "lowestFare": 1120,
+      "asOf": "2026-12-23",
+      "legs": [
+        {
+          "from": "Kimberley",
+          "to": "Upington",
+          "departureDate": "2026-12-31",
+          "departureTime": "10:35",
+          "arrivalDate": "2026-12-31",
+          "arrivalTime": "17:05",
+          "coach": "Megaliner"
+        },
+        {
+          "from": "Upington",
+          "to": "Cape Town",
+          "departureDate": "2026-12-31",
+          "departureTime": "19:45",
+          "arrivalDate": "2027-01-01",
+          "arrivalTime": "09:25",
+          "coach": "Megaliner",
+          "departureStop": "Intercape Office, Lutz Street"
+        }
+      ]
+    },
+    {
+      "pairId": "kimberley__cape-town",
+      "originId": "kimberley",
+      "destinationId": "cape-town",
+      "id": "kimberley__cape-town__202701011035-0925__via-upington",
+      "routeId": "pretoria-to-cape-town-via-upington",
+      "routeDescription": "Kimberley to Cape Town via Upington (Change bus at Upington)",
+      "departureAt": "2027-01-01T10:35",
+      "arrivalAt": "2027-01-02T09:25",
+      "durationMin": 1370,
+      "direct": false,
+      "routeType": "2-LEGGED TRIP",
+      "status": "priced",
+      "fares": {
+        "fullFlexi": 1680,
+        "flexi": 1500,
+        "saver": 1340
+      },
+      "lowestFare": 1340,
+      "asOf": "2026-12-23",
+      "legs": [
+        {
+          "from": "Kimberley",
+          "to": "Upington",
+          "departureDate": "2027-01-01",
+          "departureTime": "10:35",
+          "arrivalDate": "2027-01-01",
+          "arrivalTime": "17:05",
+          "coach": "Megaliner"
+        },
+        {
+          "from": "Upington",
+          "to": "Cape Town",
+          "departureDate": "2027-01-01",
+          "departureTime": "19:45",
+          "arrivalDate": "2027-01-02",
+          "arrivalTime": "09:25",
+          "coach": "Megaliner",
+          "departureStop": "Intercape Office, Lutz Street"
+        }
+      ]
+    },
+    {
+      "pairId": "cape-town__upington",
+      "originId": "cape-town",
+      "destinationId": "upington",
+      "id": "cape-town__upington__202701031600-1015__via-kimberley",
+      "routeId": "cape-town-to-upington-via-kimberley",
+      "routeDescription": "Cape Town to Upington via Kimberley (change bus in Kimberley)",
+      "departureAt": "2027-01-03T16:00",
+      "arrivalAt": "2027-01-04T10:15",
+      "durationMin": 1095,
+      "direct": false,
+      "routeType": "2-LEGGED TRIP",
+      "status": "priced",
+      "fares": {
+        "fullFlexi": 1920,
+        "flexi": 1740,
+        "saver": 1600
+      },
+      "lowestFare": 1600,
+      "asOf": "2026-12-23",
+      "legs": [
+        {
+          "from": "Cape Town",
+          "to": "Kimberley CBD",
+          "departureDate": "2027-01-03",
+          "departureTime": "16:00",
+          "arrivalDate": "2027-01-04",
+          "arrivalTime": "06:05",
+          "coach": "Sleepliner",
+          "departureStop": "Unit 2 Intercape Office, Old Marine Drive (Cape Town Station)",
+          "arrivalStop": "Tourist Centre, Bultfontein Road (Civic Centre)"
+        },
+        {
+          "from": "Kimberley",
+          "to": "Upington",
+          "departureDate": "2027-01-04",
+          "departureTime": "10:05",
+          "arrivalDate": "2027-01-04",
+          "arrivalTime": "10:15",
+          "coach": "Megaliner",
+          "departureStop": "Tourist Centre, Bultfontein Road (Civic Centre)",
+          "arrivalStop": "Engen Garage, 19A Schmitsdriff Road (Awie Botha)"
+        }
+      ]
     },
     {
       "pairId": "johannesburg__cape-town",

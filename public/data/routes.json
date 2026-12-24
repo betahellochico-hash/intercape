@@ -1,6 +1,6 @@
 {
   "schema": "route-catalog/2",
-  "dataVersion": "festive-20261223-schedules-v2",
+  "dataVersion": "festive-20261223-kimberley-return-v4",
   "generatedAt": "2026-12-23T00:00:00Z",
   "timezone": "Africa/Johannesburg",
   "currency": "ZAR",
@@ -21359,24 +21359,24 @@
       "fareProfilesByPair": {
         "cape-town__upington": {
           "currency": "ZAR",
-          "sampleCount": 1,
+          "sampleCount": 2,
           "medianByClass": {
-            "fullFlexi": 3650,
-            "flexi": 3450,
-            "saver": 3250
+            "fullFlexi": 1920,
+            "flexi": 1740,
+            "saver": 1600
           },
           "rangeByClass": {
             "fullFlexi": {
-              "min": 3650,
-              "max": 3650
+              "min": 1920,
+              "max": 1920
             },
             "flexi": {
-              "min": 3450,
-              "max": 3450
+              "min": 1740,
+              "max": 1740
             },
             "saver": {
-              "min": 3250,
-              "max": 3250
+              "min": 1600,
+              "max": 1600
             }
           }
         }
@@ -21434,6 +21434,21 @@
       ],
       "operatorId": "big-sky-intercity",
       "operatorSource": "provided",
+      "fareProfilesByPair": {},
+      "durationProfilesByPair": {}
+    },
+    {
+      "id": "upington-to-cape-town-via-kimberley",
+      "name": "Upington to Cape Town via Kimberley",
+      "lineName": "Upington to Cape Town via Kimberley (change bus in Kimberley)",
+      "serviceTier": "standard",
+      "lineOrigin": "Upington",
+      "lineDestination": "Cape Town",
+      "via": [
+        "Kimberley"
+      ],
+      "operatorId": "intercape",
+      "operatorSource": "reverse-route-listed-no-timetable",
       "fareProfilesByPair": {},
       "durationProfilesByPair": {}
     }

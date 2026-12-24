@@ -38,6 +38,8 @@ const BOOKING_TEAM_URL = `https://wa.me/${BOOKING_TEAM_NUMBER}?text=${encodeURIC
 const BOOKING_HANDOFF_EVENT = 'intercape:booking-enquiry-handoff'
 const BOOKING_BASKET_KEY = 'blubus.booking.basket'
 const BOOKING_SCREEN_KEY = 'blubus.booking.screen'
+const CHILD_DISCOUNT_RATE = 0.15
+const childFare = (adultFare) => Math.round(adultFare * (1 - CHILD_DISCOUNT_RATE))
 const safeSessionRead = (key, fallback) => {
   try {
     if (typeof window === 'undefined') return fallback
@@ -1192,7 +1194,7 @@ function PassengerDetails({ basket, onBack }) {
   const tripPassengerCount = (item) => Math.max(1, Number(item.passengers) || 1)
   const tripChildCount = (item) => Number(childCounts[item.id]) || 0
   const passengerCount = basket.reduce((sum, item) => sum + tripPassengerCount(item) + tripChildCount(item), 0)
-  const total = basket.reduce((sum, item) => sum + item.fareClass.price * (tripPassengerCount(item) + tripChildCount(item) * 0.5), 0)
+  const total = basket.reduce((sum, item) => sum + item.fareClass.price * tripPassengerCount(item) + childFare(item.fareClass.price) * tripChildCount(item), 0)
   const routeSummary = basket.map((item, index) => `Trip ${index + 1}: ${item.trip.departureCity} to ${item.trip.arrivalCity} ? ${item.trip.departureDate}`).join('\n')
   const countries = [
     ['+27', 'South Africa'], ['+267', 'Botswana'], ['+266', 'Lesotho'],
@@ -1238,7 +1240,7 @@ function PassengerDetails({ basket, onBack }) {
         `*Route:* _${item.trip.departureCity} to ${item.trip.arrivalCity}_`,
         `*Date of travel:* _${item.trip.departureDate}_`,
         `*Adult fare:* _${money(item.fareClass.price)} x ${tripPassengerCount(item)}_`,
-        ...(tripChildCount(item) ? [`*Child fare:* _${money(item.fareClass.price / 2)} x ${tripChildCount(item)}_`] : []),
+        ...(tripChildCount(item) ? [`*Child fare (15% discount):* _${money(childFare(item.fareClass.price))} x ${tripChildCount(item)}_`] : []),
       ]),
       '',
       '*PASSENGER INFORMATION*',
@@ -1297,7 +1299,7 @@ function PassengerDetails({ basket, onBack }) {
             const childCount = tripChildCount(item)
             return <div className="passenger-trip-group" key={item.id}>
               <section className="passenger-section child-count-section">
-                <h2 className="passenger-section-heading"><span>Children</span><span className="trip-number">Trip {tripIndex + 1} · {money(item.fareClass.price / 2)} each</span></h2>
+                <h2 className="passenger-section-heading"><span>Children</span><span className="trip-number">Trip {tripIndex + 1} · {money(childFare(item.fareClass.price))} each (15% off)</span></h2>
                 <div className="passenger-section-content">
                   <label className="passenger-field child-count-field"><span>Number of children</span><input type="number" name={`children-${item.id}`} min="0" max="9" value={childCount} onChange={(event) => setChildCounts((current) => ({ ...current, [item.id]: Math.max(0, Math.min(9, Number(event.target.value) || 0)) }))} /></label>
                 </div>
@@ -1349,7 +1351,7 @@ function PassengerDetails({ basket, onBack }) {
           {basket.map((item, index) => <div className="payment-receipt-trip" key={item.id}>
             <strong>Trip {index + 1}: {item.trip.departureCity} to {item.trip.arrivalCity}</strong>
             <span>{item.trip.departureDate} · {tripPassengerCount(item)} adult{tripPassengerCount(item) === 1 ? '' : 's'} · {money(item.fareClass.price * tripPassengerCount(item))}</span>
-            {tripChildCount(item) > 0 && <span>{tripChildCount(item)} child{tripChildCount(item) === 1 ? '' : 'ren'} · {money(item.fareClass.price / 2)} each · {money(item.fareClass.price / 2 * tripChildCount(item))}</span>}
+            {tripChildCount(item) > 0 && <span>{tripChildCount(item)} child{tripChildCount(item) === 1 ? '' : 'ren'} · {money(childFare(item.fareClass.price))} each (15% off) · {money(childFare(item.fareClass.price) * tripChildCount(item))}</span>}
           </div>)}
           <div className="payment-receipt-total"><span>{passengerCount - basket.reduce((sum, item) => sum + tripChildCount(item), 0)} adults · {basket.reduce((sum, item) => sum + tripChildCount(item), 0)} children</span><strong>Total amount: {money(total)}</strong></div>
         </div>
